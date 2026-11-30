@@ -1,9 +1,9 @@
 {
- "release": "thirdbrain-full-v2.9.0",
+ "release": "thirdbrain-full-v2.10.0",
  "counts": {
-  "skills": 383,
-  "workflows": 109,
-  "playbooks": 81
+  "skills": 422,
+  "workflows": 112,
+  "playbooks": 84
  },
  "areas": [
   {
@@ -247,6 +247,46 @@
     "Write 20 Meta ad variations for our product launch",
     "Iterate on these LinkedIn ad results — here's the performance data",
     "Bulk produce 50 headline variations across 5 angles for Google Ads"
+   ]
+  },
+  {
+   "skillName": "ads-warehouse",
+   "catLabel": "marketing-ads",
+   "area": "marketing",
+   "desc": "Pulls daily ad-level spend, clicks and conversions from Meta Ads and Google Ads into a local DuckDB warehouse and joins them to CRM leads, orders and creative variants.",
+   "summary": "Keeps paid-ads performance where an agent can query it as often as it likes: daily ad-level metrics pulled read-only from Meta and Google, CSV exports, CRM leads and orders, the log of ads this vault created and the manifest of each creative variant, all in one DuckDB database. The reads come from here; the writes (`meta-ads`, `google-ads`) go to the platforms. That split keeps agents off the ad APIs' rate limits and terms, and ties each ad to revenue and customer value.",
+   "difficulty": "advanced",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[api-key]",
+   "roles": "[Head of Marketing]",
+   "inputs": [
+    "ad-account — ad-account note with platform, account_id, currency and credential_prefix; never a credential.",
+    "window — First and last day, YYYY-MM-DD, in the account time zone.",
+    "scope — `company`, or a client-id under {company.clients}/",
+    "csv-export — Ads Manager or Google Ads export with a Day breakdown (for `segments`, also one device, location or hour column), or a lead or order export.",
+    "kind — Which table the file feeds. (ads | segments | leads | orders)",
+    "sql — SELECT, WITH, DESCRIBE, SHOW or SUMMARIZE; or the `status` command.",
+    "month — Month to pace, YYYY-MM; the as-of day defaults to the latest day with rows.",
+    "target — Monthly spend target in the account currency; absent, only the projection is printed.",
+    "dimension — Dimension to split by; weekday needs no segmented data. (weekday | device | geo | hour)",
+    "window — First and last day, YYYY-MM-DD; absent, all rows."
+   ],
+   "outputs": [
+    "Month-to-date spend, both projections, gap to target, required daily budget, missing days; nothing is written to the vault.",
+    "Per segment spend, conversions, CPA, conversions lost if cut, gained if moved (an upper bound), net and call; nothing is written to the vault.",
+    "Rows as a table, CSV or JSON; nothing is written to the vault.",
+    "Written instead of the raw pull when `--segment` is given; one segmented ad-day per line.",
+    "normalised-import (jsonl)",
+    "raw-pull (jsonl)",
+    "{scope.marketing.sea}/data/imports/{kind}/{stamp}_{file}.jsonl",
+    "{scope.marketing.sea}/data/raw/{platform}/{account_id}/{since}_{until}_{stamp}.jsonl",
+    "{scope.marketing.sea}/data/segments/{platform}/{account_id}/{segment}_{since}_{until}_{stamp}.jsonl"
+   ],
+   "prompts": [
+    "Pull last month's Meta ad data for the company account and show cost per lead by creative",
+    "Import this Google Ads export for client acme and tell me which ads have no conversions",
+    "Which creative variant brought the customers with the highest lifetime value?"
    ]
   },
   {
@@ -565,6 +605,44 @@
     "Show me where leads are dropping out in our funnel for each campaign",
     "Build an attribution report using last-touch for Q1 2025",
     "Compare channel performance for the past 90 days"
+   ]
+  },
+  {
+   "skillName": "channel-metrics-sync",
+   "catLabel": "marketing-analytics",
+   "area": "marketing",
+   "desc": "Records the last 7 days of published YouTube uploads (Data API), Substack posts (via their vault notes) and LinkedIn posts (from the hand-filled performance log) as one…",
+   "summary": "Once a week, reads which publishing channels the vault has configured, reads each one, and writes the metrics of each post it finds for the last 7 days onto one `marketing-content` note per post (the `engagement:` mapping the data model defines). YouTube and LinkedIn posts without a note get a new one; Substack posts are measured only through their existing vault note. A run report lists the channels, the records, the ad campaigns in the window, any GA4 sessions joined by UTM tag, every configured channel that could not be read (marked new or ongoing), the files written and how to undo them. A Base view shows the records. It records numbers; it does not judge them.",
+   "difficulty": "advanced",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[api-key]",
+   "roles": "[Head of Marketing, Content Manager]",
+   "inputs": [
+    "scope — `company`, or a client-id under {company.clients}/",
+    "channel-registry — social-channel and ad-account notes; their `status` decides which channels are configured. Missing or with no configured channel, the run stops with exit 2.",
+    "performance-log — LinkedIn performance log kept by hand by social-content; the only LinkedIn source.",
+    "today — Last day of the window (default today); the window is the 7 days ending on it.",
+    "substack-dashboard-csv — The owner's Substack Stats export, for opens, clicks and views.",
+    "ga4-report — JSON rows the agent read with the analytics-mcp run_report tool (date, campaign, ad content, source, sessions, keyEvents).",
+    "channel-registry — social-channel and ad-account notes; their `status` decides which channels are configured.",
+    "backup-dir — Folder outside the vault; each write run copies the notes it updates into a new run-* subfolder there.",
+    "substack-dashboard-csv — The same Stats export passed to the preview, so opens and clicks are written.",
+    "ga4-report — The same GA4 rows passed to the preview."
+   ],
+   "outputs": [
+    "Copied from assets/ on the first write run; an existing file is never overwritten.",
+    "New marketing-content note for a YouTube or LinkedIn post that had none; matched notes are updated in place, engagement mapping only.",
+    "Run report (type report, report_type channel-metrics-sync); a second run on the same day adds -{HHMMSS}.",
+    "The run report as Markdown, or the run summary as JSON with --json; nothing is written.",
+    "{scope.marketing.channel-work}/{platform}/{published_date}_{slug}.md",
+    "{scope.marketing.insights}/channel-metrics-sync-{YYYY-MM-DD}.md",
+    "{vault.bases}/Channel-Metrics.base"
+   ],
+   "prompts": [
+    "Run the weekly channel metrics sync for the company",
+    "Record this week's LinkedIn, Substack and YouTube post numbers",
+    "Which of our channels did the metrics sync fail to read?"
    ]
   },
   {
@@ -1268,6 +1346,41 @@
    ]
   },
   {
+   "skillName": "google-ads",
+   "catLabel": "marketing-ads",
+   "area": "marketing",
+   "desc": "Creates Google Ads Search and Display campaigns paused from an approved plan, then activates or adjusts them only on the owner's confirmation, through the Google Ads API.",
+   "summary": "Turns an approved campaign plan into Google Ads objects, all created PAUSED, and changes their status or budget only on a confirmation that repeats the object or plan it applies to. Search campaigns get keywords and responsive search ads; Display campaigns get responsive display ads built from uploaded image assets. Every created object is logged with its creative variant, so `ads-warehouse` can tie results back to it.",
+   "difficulty": "advanced",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[api-key, paid-ads, ads-warehouse]",
+   "roles": "[Head of Marketing]",
+   "inputs": [
+    "paid-ads-strategy — Approved strategy from paid-ads with objective, audience, budget and measurement.",
+    "creative-review — PASS review of the copy and images (qms-quality, ad-creative rubric).",
+    "ad-account — ad-account note for the Google Ads customer.",
+    "scope — `company`, or a client-id under {company.clients}/",
+    "campaign-plan — Approved plan from the prepare route; refused when the plan block changed after approval.",
+    "confirmation — The first 12 characters of the plan hash, or the resource name of the object, given after the owner said yes.",
+    "test-account — ad-account note with kind test."
+   ],
+   "outputs": [
+    "Each resource changed and its new status or budget.",
+    "campaign-plan (markdown)",
+    "creation-log (jsonl)",
+    "verification-report (json)",
+    "{scope.marketing.sea}/campaigns/google-{campaign}-{YYYY-MM-DD}.md",
+    "{scope.marketing.sea}/data/creations/{plan}.jsonl",
+    "{scope.marketing.sea}/data/verification/google-{account_id}-{date}.json"
+   ],
+   "prompts": [
+    "Build the approved brand search plan in Google Ads, paused",
+    "Activate the GOOG_Search_Brand_Demo_20261110 campaign",
+    "Run the Google Ads integration test on our test account"
+   ]
+  },
+  {
    "skillName": "google-ads-scripts",
    "catLabel": "marketing-ads",
    "area": "marketing",
@@ -1304,6 +1417,46 @@
     "Build an automated bid adjustment script based on ROAS",
     "Write a script to generate a daily performance report",
     "Automate budget pacing across my Google Ads campaigns"
+   ]
+  },
+  {
+   "skillName": "graphic-novel",
+   "catLabel": "content",
+   "area": "marketing",
+   "desc": "End-to-end graphic novel video pipeline — writes the script, generates visuals via NotebookLM, cleans slide badges, splits panels, builds a Remotion project with…",
+   "summary": "Create animated graphic novel videos end-to-end — from story concept to rendered MP4 with cross-fade transitions and voiceover narration.",
+   "difficulty": "expert",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[api-key, install]",
+   "roles": "[Head of Marketing, Content Manager]",
+   "inputs": [
+    "topic — Story concept, subject matter, or full story text",
+    "audience — Target audience or grade level (default: general)",
+    "pages — Number of pages (default: 10, range 6-15)",
+    "art_style — Art style name and description (suggested if not provided)",
+    "art_style — Art style name and description (auto-selected if omitted)",
+    "topic — Story concept to match art styles to"
+   ],
+   "outputs": [
+    "5 art style recommendations with rationale",
+    "Disposable edge-tts script (Step 10) that writes the bedtime variant's per-panel MP3s.",
+    "Disposable edge-tts script (Step 10) that writes the short variant's per-panel MP3s.",
+    "conversation",
+    "prefer a permanent directory)",
+    "script (markdown)",
+    "slides_pdf (pdf)",
+    "video_bedtime (mp4)",
+    "video_short (mp4)",
+    "{company.products}/clover-stories/engine/out/{slug}-long.mp4",
+    "{company.products}/clover-stories/engine/out/{slug}-short.mp4",
+    "{output.scripts}/generate_{slug}_voiceover_bedtime.py",
+    "{output.scripts}/generate_{slug}_voiceover_short.py"
+   ],
+   "prompts": [
+    "Turn this science lesson into a ten-page graphic novel and pause after the script.",
+    "Create both short and bedtime video versions of this story autonomously.",
+    "Suggest five art styles for a mystery story aimed at eight-year-olds."
    ]
   },
   {
@@ -1584,6 +1737,47 @@
    ]
   },
   {
+   "skillName": "link-building",
+   "catLabel": "marketing-seo",
+   "area": "marketing",
+   "desc": "Plans backlink and third-party-mention programmes that lift rankings and AI citations, and drafts the outreach.",
+   "summary": "Gets the pages that matter linked from, and mentioned on, the sites that search engines and AI assistants already trust for the category. Every placement is judged on two outcomes: SEO (does it pass authority to a page that needs it to rank?) and AI citations (is it on a page AI engines cite for the category's prompts? A mention there helps even without a link). The skill is plain about which tactics Google treats as link spam, so the user chooses with the risk in view.",
+   "difficulty": "beginner",
+   "inputType": "url",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[Head of Marketing, Content Manager]",
+   "inputs": [
+    "scope — `company`, or a client-id under `client.root` — a string with one reserved value, not a closed set",
+    "target-pages — The pages that need to rank or be cited, with their target queries and AI prompts",
+    "link-prospects — Prospect tracker (state); read first so nobody already contacted is contacted again",
+    "scope — `company`, or a client-id under `client.root`",
+    "target-page — URL of the page and the query it competes on",
+    "tactic — The tactic to prospect for (unlinked-mention | partner-page | broken-or-moved-link | best-x-list | resource-page | broken-link-replacement | expert-contribution)",
+    "link-prospects — Prospect tracker (state)",
+    "subject — The site, vendor, marketplace offer, link list or Search Console manual-action text to check"
+   ],
+   "outputs": [
+    "Tracker rows added with status `drafted",
+    "type marketing-content, content_type content-plan, platform website, status draft",
+    "type marketing-content, content_type email, platform internal, status draft",
+    "type marketing-content, content_type reference, platform internal; one row per prospect with status",
+    "type marketing-content, content_type report, platform internal, status draft",
+    "type marketing-content, content_type report, platform website, status draft",
+    "{scope.marketing.seo}/link-building/link-gap-{page-slug}-{YYYY-MM-DD}.md",
+    "{scope.marketing.seo}/link-building/link-plan-{YYYY-MM-DD}.md",
+    "{scope.marketing.seo}/link-building/link-prospects.md",
+    "{scope.marketing.seo}/link-building/outreach-{tactic}-{YYYY-MM-DD}.md",
+    "{scope.marketing.seo}/link-building/placement-check-{slug}-{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "Our pricing page sits at position 9. Is it links or the page?",
+    "Build a link building plan for our three comparison pages",
+    "Find unlinked mentions of our brand and draft the reclaim emails",
+    "A vendor offers 20 do-follow guest posts for 1,500 dollars. Should we?"
+   ]
+  },
+  {
    "skillName": "local-outreach",
    "catLabel": "marketing-content",
    "area": "marketing",
@@ -1651,6 +1845,50 @@
     "Create a marketing plan for our product launch",
     "Write a 12-month marketing plan for this client: seed stage, two marketers, 8k a month",
     "Resume the marketing plan for acme — we were on Section 6"
+   ]
+  },
+  {
+   "skillName": "marketing-loops",
+   "catLabel": "marketing-strategy",
+   "area": "marketing",
+   "desc": "Designs recurring marketing loops and hands each one to the TaskNotes scheduled-run runner: a spec with check cadence, acts-when trigger, one metric, the skills it uses,…",
+   "summary": "Target Audience: founders, marketers and consultants who want recurring marketing work (SEO checks, ad-fatigue watches, churn and outbound triage) done on a cadence by an agent, for the company itself or for a client, with the owner keeping every send, publish and spend decision.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[]",
+   "inputs": [
+    "request — The outcome the loop should protect or grow, or the recurring task to turn into a loop.",
+    "scope — `company`, or a client id under `company.clients` — a string with one reserved value, not a closed set",
+    "marketing-context — Product marketing context (positioning, targets, conversions) the loop's thresholds and drafts rely on.",
+    "loop-spec — The approved spec note.",
+    "first-run-date — First due date, YYYY-MM-DD; defaults to today.",
+    "loop-spec — The loop's spec; status must be scheduled.",
+    "state — Dedupe and cooldown ledger, one line per action on an entity.",
+    "attended — The owner is present; required for run_mode attended loops.",
+    "scope — `company`, or a client id under `company.clients`",
+    "request — The original loop request that cannot proceed."
+   ],
+   "outputs": [
+    "A draft waiting for the owner (type marketing-content, status review); the morning packet lists it.",
+    "Loop spec note (type marketing-content, content_type content-plan) with all nine parts; state.jsonl and runs.jsonl created empty beside it.",
+    "One appended JSON line per run, acted or not, with status, counts, cursor and decisions.",
+    "One line per loop with its call and the run-log evidence (type marketing-content, content_type report, status review).",
+    "The TaskNote that runs the loop; its filename is the snake_case of its title.",
+    "blocker-report",
+    "{output.tasks}/marketing_loop_{loop-name}_{loop-scope}.md",
+    "{scope.marketing.loops}/loop-review-{YYYY-MM-DD}.md",
+    "{scope.marketing.loops}/{loop-name}/loop.md",
+    "{scope.marketing.loops}/{loop-name}/runs.jsonl",
+    "{scope.marketing.loops}/{loop-name}/staged/{slug}.md"
+   ],
+   "prompts": [
+    "Set up a weekly loop that watches our rankings and tells me what to fix",
+    "Our ads fatigue every few weeks — make something that catches it and drafts new variants",
+    "Run outbound every day: find accounts and triage replies",
+    "Review our marketing loops — which ones are worth keeping?",
+    "Pause every marketing loop for the client while their site migrates"
    ]
   },
   {
@@ -2260,6 +2498,57 @@
    ]
   },
   {
+   "skillName": "public-relations",
+   "catLabel": "marketing-content",
+   "area": "marketing",
+   "desc": "Drafts journalist pitches, media lists, press releases, press-request answers, podcast prep briefs and crisis statements for earned media coverage.",
+   "summary": "Earns press, podcast and newsletter coverage by drafting the pitches, media lists, releases and statements a founder or marketer sends themselves. Covers the four PR modes (reactive newsjacking, proactive pitching, inbound press requests, owned press page) and the reactive side, crisis communication. Every artifact is a draft: sending a pitch, submitting a release to a wire or answering a journalist is external publishing, and the owner does it after approving the text.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Head of Marketing, Content Manager]",
+   "inputs": [
+    "scope — `company`, or a client-id under `client.root` — a string with one reserved value, not a closed set",
+    "marketing-context — Positioning, ICP and voice for the scope; the story angles are built from it",
+    "scope — `company`, or a client-id under `client.root`",
+    "story — The news hook, data point or milestone to pitch, with its date",
+    "media-list — Existing media list and pitch log (state); read first so nobody is pitched twice on one story",
+    "trending-story — Link or summary of the story and when it broke",
+    "query — The journalist's query text, outlet and deadline",
+    "announcement — The event, its date, the facts and numbers, and who can be quoted",
+    "show — Podcast name or URL, recording date, and any prior appearance",
+    "incident — What happened, when, who is affected, what is confirmed and what is not",
+    "marketing-context — Company description, founders and positioning for the boilerplate"
+   ],
+   "outputs": [
+    "type marketing-content, content_type article, platform multi, status draft; tier, checklist and statements",
+    "type marketing-content, content_type article, platform website, status draft; release text plus distribution choice",
+    "type marketing-content, content_type content-plan, platform multi, status draft",
+    "type marketing-content, content_type email, platform internal, status draft",
+    "type marketing-content, content_type email, platform internal, status draft; score, angles and pitch",
+    "type marketing-content, content_type landing-page, platform website, status draft",
+    "type marketing-content, content_type note, platform internal, status draft",
+    "type marketing-content, content_type reference, platform internal; tiered journalist table plus pitch log",
+    "{scope.marketing.campaigns}/pr/crisis-{incident-slug}-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/media-list.md",
+    "{scope.marketing.campaigns}/pr/newsjack-{story-slug}-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/pitch-{story-slug}-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/podcast-prep-{show-slug}-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/pr-plan-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/press-page-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/press-release-{slug}-{YYYY-MM-DD}.md",
+    "{scope.marketing.campaigns}/pr/press-request-{outlet-slug}-{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "We're a two-person SaaS with no funding news. How do we get press?",
+    "Find ten journalists who cover developer tools and draft pitches for our benchmark report",
+    "This AI regulation story broke an hour ago — is it worth newsjacking for us?",
+    "Answer this Qwoted query about remote onboarding, deadline tomorrow",
+    "Our API was down for three hours. Draft the status-page update and the customer email"
+   ]
+  },
+  {
    "skillName": "referral-program",
    "catLabel": "marketing-funnel",
    "area": "marketing",
@@ -2320,6 +2609,45 @@
     "The captions in my Remotion render are out of sync with the audio — help me debug the timing",
     "Show me how to add transitions between sequences in my workflow-video Remotion project",
     "My Remotion render is failing with an FFmpeg codec error — help me diagnose it"
+   ]
+  },
+  {
+   "skillName": "reverse-engineer-marketing",
+   "catLabel": "marketing-strategy",
+   "area": "marketing",
+   "desc": "Reconstructs how another company grew, month by month, from public evidence and turns what lined up with its growth into ranked plays for the user's own company.",
+   "summary": "Target Audience: founders, marketers and consultants who want to know how a specific company grew and which of its moves to copy, for BRNCX itself or for a client.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[]",
+   "inputs": [
+    "marketing-context — The user's own positioning, stage and channels, used to filter plays by fit and to run the gap step.",
+    "icp — Ideal customer profile, used to judge which of the target's plays reach the user's buyers.",
+    "target — The target company's domain; in Landscape mode, three to five competitor domains.",
+    "data-budget — Cap for paid data calls in this run. Absent means $0 — free commands only.",
+    "scope — `company`, or a client-id under `client.root` — a string with one reserved value, not a closed set",
+    "mode — Depth of the run; defaults to teardown. (teardown | quick | content | landscape)",
+    "target — The target company's domain.",
+    "purchase-budget — Owner-approved spend for purchases in this run; `0` limits the run to free sign-ups.",
+    "previous-moves — The `moves.csv` from the last run, the baseline for the diff."
+   ],
+   "outputs": [
+    "Landscape mode only. The field, table stakes, single-company bets, open lanes, each competitor's weak spot and the one company to tear down next; `matrix.csv` from `compare` sits beside it.",
+    "New moves since the last run, whether each changes a play, and the skill to hand it to; \"no new moves\" when there are none.",
+    "Step-by-step funnel map with screenshots, order bumps, upsells, email log and swipe file, plus the accounts created and money spent.",
+    "Summary, curve and inflection, timeline, funnel findings, gap table, plays with paste-ready prompts, plays to skip, and method notes; `content.md` in Content mode. Data CSVs sit beside it.",
+    "{scope.marketing.insights}/teardowns/landscape/landscape.md",
+    "{scope.marketing.insights}/teardowns/{target}/funnel-map.md",
+    "{scope.marketing.insights}/teardowns/{target}/playbook.md",
+    "{scope.marketing.insights}/teardowns/{target}/watch-{YYYY-MM}.md"
+   ],
+   "prompts": [
+    "How did linear.app grow over the last two years, and what should we copy?",
+    "Quick teardown of a competitor before my call tomorrow, free sources only",
+    "What is everyone in my category doing? Compare these four competitors",
+    "Watch what the competitor we tore down last month is doing now"
    ]
   },
   {
@@ -4240,6 +4568,33 @@
    ]
   },
   {
+   "skillName": "list-quality-scorecard",
+   "catLabel": "sales",
+   "area": "sales",
+   "desc": "Grades a B2B prospect CSV before it enters an outbound sequence, including duplicate, suppression, title, verification, and ICP checks.",
+   "summary": "Grade a supplied B2B prospect CSV before outreach. The route is read-only with respect to the lead list and never verifies addresses, fetches prospect data, drafts messages, or sends anything.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[Head of Sales]",
+   "inputs": [
+    "lead-list — CSV with contact, email, company, domain, title, verification_status, verified_at, source, and optional role_checked_at, linkedin_url, icp_verdict, and id columns.",
+    "suppression-list — Global do-not-contact list; an absent file is not treated as a clear result.",
+    "icp — ICP evidence used to identify disqualifying and target titles; do not invent criteria when it is absent.",
+    "request — List name and any scope notes needed to interpret the score."
+   ],
+   "outputs": [
+    "Draft report with hard stops, eight check results, grade, counts, and row IDs to fix.",
+    "{company.sales.campaigns}/list-quality-{list-name}-{date}.md"
+   ],
+   "prompts": [
+    "score this lead list",
+    "check this prospect CSV before outreach",
+    "is this list ready for a sequence"
+   ]
+  },
+  {
    "skillName": "money-model-builder",
    "catLabel": "sales",
    "area": "sales",
@@ -4378,6 +4733,47 @@
    ]
   },
   {
+   "skillName": "outbound-paid-stack",
+   "catLabel": "sales",
+   "area": "sales",
+   "desc": "Sources accounts and contacts with Apollo, verifies e-mail addresses with BounceBan, and hands a gated list to Instantly as a paused campaign, all behind the EU…",
+   "summary": "Runs the paid half of cold outbound: Apollo through its official MCP server for sourcing, BounceBan through a script for e-mail verification, Instantly through its official MCP server for sending. Every contact passes the EU gates before it leaves the vault, and the sender only ever receives a paused campaign.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[Head of Sales]",
+   "inputs": [
+    "icp — ICP that defines which accounts and roles qualify.",
+    "campaign-slug — Short kebab-case campaign name used in file names",
+    "lia-note — Written legitimate-interest balancing test for this campaign, supplied by the owner",
+    "max-contacts — Upper bound on contacts to pull; stated to the owner before any credit-consuming Apollo call",
+    "sourced-list — CSV written by source-accounts, or an owner-supplied list in the same columns",
+    "lia-note — Written legitimate-interest balancing test for this campaign",
+    "accepted-list — CSV written by gate-list",
+    "max-credits — Credit cap for the run, agreed with the owner after the dry run",
+    "verified-list — CSV written by verify-emails",
+    "sequence — Approved sequence document from outbound-sequence, with copy that passed the cold-email pre-send gate"
+   ],
+   "outputs": [
+    "Columns name, email, company, title, source, reject_reason; dropped accounts stay in the file with their reason",
+    "One row per verified address with result, score, verdict and reason",
+    "Rows that failed a gate, each with its reason",
+    "Rows that passed every gate",
+    "What was sent to Instantly: counts, campaign name, the paused state read back, and the owner's approval",
+    "{company.sales.outbound}/{campaign-slug}_accepted_{YYYY-MM-DD}.csv",
+    "{company.sales.outbound}/{campaign-slug}_handoff_{YYYY-MM-DD}.md",
+    "{company.sales.outbound}/{campaign-slug}_rejected_{YYYY-MM-DD}.csv",
+    "{company.sales.outbound}/{campaign-slug}_sourced_{YYYY-MM-DD}.csv",
+    "{company.sales.outbound}/{campaign-slug}_verified_{YYYY-MM-DD}.csv"
+   ],
+   "prompts": [
+    "Source 100 finance leaders in Apollo for this ICP and keep the reasons for the ones you drop",
+    "Verify this list with BounceBan, dry run first",
+    "Load the verified list into Instantly as a paused campaign"
+   ]
+  },
+  {
    "skillName": "outbound-sequence",
    "catLabel": "sales",
    "area": "sales",
@@ -4405,6 +4801,82 @@
     "Build me a sequence",
     "Create a cadence",
     "Multi-channel outreach plan"
+   ]
+  },
+  {
+   "skillName": "partner-operations",
+   "catLabel": "sales",
+   "area": "sales",
+   "desc": "Runs a referral, affiliate or agency partner program week to week from the vault's partner records: scores and dedupes partner candidates, moves partners through the…",
+   "summary": "Runs the partner program that referral-program designs: who to recruit, where each partner stands, who is behind their referral target, which rewards are due, and what to tell a partner who asks. Every count comes from a script over partner profiles, won deals, an optional affiliate-platform export and commission notes, so the scorecard can be checked line by line.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Head of Marketing, Head of Sales]",
+   "inputs": [
+    "program-config — Targets, dormancy window, stage SLAs, milestones and export column map; without it the scorecard reports counts only",
+    "partner-profiles — One type-partner note per partner, with program_stage, target and next action",
+    "partner-deals — Won deals sourced by the partner",
+    "client-deals — Won client deals carrying partner_ref",
+    "lead-deals — Won lead deals carrying partner_ref",
+    "platform-export — Affiliate-platform conversions export (CSV), mapped by platform_export.columns",
+    "commissions — Existing commission records — milestone bonuses already recorded, sponsorship spend",
+    "meetings — Meeting notes, read for last activity",
+    "period — Month to report as YYYY-MM; defaults to the current month",
+    "candidate-list — CSV of candidates with evidence and one 0-2 column per rubric criterion, built from partner research, a customer export, influencer-outreach discovery, or names from linkedin-engager-leads or trigger-event-scout researched and scored for partner fit",
+    "program-config — sourcing.weights, sourcing.min_score and profile_defaults",
+    "partner-id — Partner folder name",
+    "stage — Stage to move the partner to (accepted | activated | contacted | dormant | first-conversion | productive | sourced)",
+    "partner-profile — The partner's profile note",
+    "program-config — milestones with threshold, window, repeat and reward",
+    "commissions — Bonuses already recorded, so none is created twice",
+    "amount — Agreed fee",
+    "deliverable — What the partner will publish",
+    "program-config — commission_plans (rate, recurring, renewal_months, renewal_rate_pct), commission_hold_days, commissions_since",
+    "won-deal — Won deal with partner_ref, closed_date, deal_value and commission_plan; partner and lead deal folders count too",
+    "renewal — 0 for the sale, n for the n-th renewal of a recurring plan",
+    "amount — Collected amount excl. VAT, when it differs from deal_value",
+    "commissions — Commission records under every partner",
+    "payment-reference — Bank transfer, payout or invoice reference, for mark-paid",
+    "question — The partner's question, verbatim",
+    "program-config — knowledge_paths to search, plus the config itself",
+    "request — The original request that cannot proceed"
+   ],
+   "outputs": [
+    "Commission note, kind deal, status pending, with payable_from; the deal file name is lower-cased, non-alphanumerics become hyphens, cut at 60 characters; a renewal adds -r{n} and sets the renewal field; a second deal with the same file name adds its client folder",
+    "Commission note, kind milestone-bonus, status pending; monthly milestones add -{YYYY-MM}",
+    "Commission note, kind sponsorship, status pending, written after owner approval",
+    "Commission table and the total owed per partner and currency",
+    "Deliverable note (status draft) with the content brief, disclosure line and payment terms",
+    "Draft message for the stage, returned for owner approval; never sent by this skill",
+    "Draft reply citing the vault passages it relies on, for owner approval",
+    "New type-partner note at status lead, program_stage sourced, for each approved shortlisted candidate",
+    "Scorecard report (type report, report_type status)",
+    "Scored, deduped candidate list with a verdict per row",
+    "Table of unrecorded sale and renewal commissions with rate, base, amount, payable-from date and any blocking problem",
+    "The missing input and the command or skill that supplies it",
+    "partner_ref, commission_plan, subscription_ended or commission_ended set on one deal note by deal-terms, after owner approval",
+    "program_stage, stage_changed, next_action, next_action_date and last_contact updated",
+    "status paid, paid_date and payment_reference set on one record",
+    "{client.deals}/*.md",
+    "{company.partners}/REPORTS/partner_candidates_{YYYY-MM-DD}.md",
+    "{company.partners}/REPORTS/partner_scorecard_{YYYY-MM-DD}.md",
+    "{partner.commissions}/com-{partner-id}-{deal-file-slug}.md",
+    "{partner.commissions}/ms-{partner-id}-{milestone}.md",
+    "{partner.commissions}/sp-{partner-id}-{YYYY-MM-DD}.md",
+    "{partner.commissions}/{reference}.md",
+    "{partner.root}/profile.md",
+    "{partner.root}/sponsorship-brief-{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "How are my partners doing this month?",
+    "Here's this week's Rewardful export — run the partner scorecard.",
+    "Score this list of agencies as possible partners and add the good ones.",
+    "Acme Media signed the affiliate terms — move them to accepted and draft the welcome pack.",
+    "Which milestone bonuses are due, and what do I owe each partner?",
+    "The client Acme Media referred has paid its renewal — record the partner's commission.",
+    "A partner asked when commissions are paid — what do I tell them?"
    ]
   },
   {
@@ -5251,6 +5723,64 @@
    ]
   },
   {
+   "skillName": "beancount",
+   "catLabel": "finance",
+   "area": "finance",
+   "desc": "Records, validates, and queries plain-text double-entry accounting in beancount ledger files.",
+   "summary": "Beancount is a plain-text double-entry accounting system. This skill provides expertise for creating, editing, and querying beancount files.",
+   "difficulty": "advanced",
+   "inputType": "data",
+   "outputType": "spreadsheet",
+   "requires": "[install]",
+   "roles": "[Finance Manager]",
+   "inputs": [
+    "transaction — Natural-language description of the transaction (payee, amount, accounts)",
+    "question — The financial question (balance, spend by category, account history)",
+    "ledger-file — Path to the .beancount file to validate"
+   ],
+   "outputs": [
+    "console",
+    "ledger-entry (beancount)",
+    "query-result (table)",
+    "user-specified .beancount file",
+    "validation-result (text)"
+   ],
+   "prompts": [
+    "Add a transaction",
+    "Create a beancount entry",
+    "Record an expense"
+   ]
+  },
+  {
+   "skillName": "capital-allocation-advisor",
+   "catLabel": "finance",
+   "area": "finance",
+   "desc": "Evaluates corporate CapEx and strategic investments using incremental cash flows, NPV, IRR, simple/discounted payback, and incremental ROIC versus WACC hurdle rates, and…",
+   "summary": "Evaluate corporate capital expenditure business cases and portfolio-wide capital allocation decisions: compute WACC and risk-adjusted hurdle rates, build incremental after-tax project cash flows (with depreciation tax shields and working capital recovery) to score NPV, IRR, simple and discounted payback, Profitability Index (PI), and incremental ROIC, and rank competing uses of surplus capital (organic reinvestment, bolt-on M&A, debt paydown, share buybacks, dividends, and cash buffer) by return spread over cost of capital subject to hard leverage, liquidity, and covenant gates.",
+   "difficulty": "beginner",
+   "inputType": "data",
+   "outputType": "spreadsheet",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Finance Manager]",
+   "inputs": [
+    "capital-pool-and-options — Opening cash, FCF forecast, minimum operating cash, committed debt/capex outflows, WACC inputs, leverage/covenant limits, and candidate capital uses (organic projects, M&A, debt paydown, buyback, dividend)",
+    "horizon-months — Capital planning horizon in months (defaults to 12–24 months)",
+    "project-cash-flow-inputs — CapEx schedule, useful life, depreciation policy, salvage value, incremental revenue/cost savings, incremental OpEx, NWC requirements, tax rate, and WACC/hurdle rate",
+    "capital-constraint — Optional CapEx budget ceiling when ranking mutually exclusive or capital-constrained projects via Profitability Index"
+   ],
+   "outputs": [
+    "Allocable pool summary, WACC hurdle breakdown, hard-gated and spread-ranked capital allocation table, recommended deployment, and flip-trigger sensitivities.",
+    "Incremental after-tax FCF schedule (Year 0.. N), NPV, IRR, simple/discounted payback, incremental ROIC vs WACC, breakeven swing-driver sensitivities, and accept/reject recommendation.",
+    "{scope.finance.reports}/capital_allocation_plan_{YYYY-MM-DD}.md",
+    "{scope.finance.reports}/project_roi_appraisal_{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "We have EUR 10M of surplus cash — rank core CapEx reinvestment, paying down our 7% term loan, a bolt-on acquisition, and a share buyback against our WACC",
+    "Build the NPV, IRR, discounted payback, and incremental ROIC business case for a EUR 500k automation line over 5 years at a 10% hurdle rate",
+    "Rank these four CapEx proposals under a EUR 1.2M capital constraint using NPV and Profitability Index"
+   ]
+  },
+  {
    "skillName": "coa-account",
    "catLabel": "finance",
    "area": "finance",
@@ -5365,6 +5895,35 @@
     "Corporate tax return",
     "CT provision",
     "Taxable income"
+   ]
+  },
+  {
+   "skillName": "debt-and-covenant-monitor",
+   "catLabel": "finance",
+   "area": "finance",
+   "desc": "Models multi-tranche debt schedules, revolver draw and cash-sweep mechanics, accrual vs cash interest (including PIK), and tests maintenance and incurrence covenant…",
+   "summary": "Build a multi-facility debt schedule and covenant compliance monitor for treasury and FP&A: model each tranche's balance roll, mandatory amortization, revolver draw/sweep against a minimum cash target, accrual interest vs cash interest paid (plus PIK capitalization and undrawn commitment fees), and test maintenance/incurrence covenant headroom in both ratio turns and EBITDA/currency cushion with `PASS` / `WATCH` / `FAIL` early-warning alerts.",
+   "difficulty": "beginner",
+   "inputType": "data",
+   "outputType": "spreadsheet",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Finance Manager]",
+   "inputs": [
+    "facility-terms — Credit facility terms (principal, benchmark + margin or fixed coupon, amortization profile, maturity, revolver commitment, fee rates, PIK split) and pre-financing cash flow",
+    "minimum-cash-target — Target minimum cash floor governing automatic revolver draws and excess-cash sweeps",
+    "credit-agreement-covenants — Covenant definitions (Contract EBITDA add-backs/caps, Total/Net Debt inclusions, cash-netting caps, test dates, step-down schedule, equity-cure rights) and period actuals/forecasts",
+    "watch-threshold — Early-warning cushion percentage (defaults to 15% of the covenant limit) below which status flips from PASS to WATCH"
+   ],
+   "outputs": [
+    "By-facility balance roll, revolver draw/sweep table, accrual vs cash interest breakdown, and leverage/coverage summary.",
+    "Covenant compliance table, dual headroom (ratio turns + EBITDA cushion), forward step-down projection, breakeven EBITDA sensitivity, and PASS/WATCH/FAIL early-warning notes.",
+    "{scope.finance.reports}/covenant_compliance_{YYYY-MM-DD}.md",
+    "{scope.finance.reports}/debt_schedule_{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "Build a quarterly debt schedule for our Term Loan A, PIK Mezzanine note, and cash-sweeping revolver",
+    "Check our Q3 covenant compliance and calculate our EBITDA headroom in currency and percentage terms",
+    "Project our Net Leverage and Fixed-Charge Coverage headroom across next year's covenant step-downs"
    ]
   },
   {
@@ -5584,6 +6143,38 @@
     "Fixed asset",
     "Monthly depreciation",
     "Impairment write-down"
+   ]
+  },
+  {
+   "skillName": "fpa-budget-and-forecast",
+   "catLabel": "finance",
+   "area": "finance",
+   "desc": "Builds and reconciles Annual Operating Plans (AOP) across top-down strategic targets and bottom-up departmental submissions, structures volume-times-rate driver-based…",
+   "summary": "Run the core corporate FP&A planning and re-forecasting cycle: build and reconcile the Annual Operating Plan (AOP) by bridging top-down executive anchors against bottom-up departmental plans without unowned plugs, construct driver-based operating budgets ($\\text{Output} = \\text{Operational Volume} \\times \\text{Unit Rate}$) with hiring-lag and seasonality phasing, maintain a 12–18 month rolling forecast that rolls locked actuals forward while tracking forecast accuracy (MAPE and bias), and execute Zero-Based Budgeting (ZBB) resets using ranked Tier 0 / Tier 1 / Tier 2 decision packages.",
+   "difficulty": "beginner",
+   "inputType": "data",
+   "outputType": "spreadsheet",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Finance Manager]",
+   "inputs": [
+    "strategic-targets-and-submissions — Top-down revenue/EBITDA/headcount/cash targets, prior-year baseline actuals, departmental submissions, operational volume/rate drivers, and wage/benefit assumptions",
+    "fiscal-year — Target fiscal year and monthly/quarterly calendar (defaults to next fiscal year, 12 monthly + 4 quarterly columns)",
+    "actuals-and-prior-forecast — Closed period actuals, frozen AOP budget, prior rolling forecast, and updated commercial/operational driver outlook",
+    "horizon-months — Constant rolling window length in months (12 or 18; defaults to 12m / 4 quarters)",
+    "spend-baseline-and-mandate — Vendor/GL spend baseline, headcount roster, statutory/contractual commitments, and target budget envelope or savings mandate"
+   ],
+   "outputs": [
+    "Decision-unit baseline decomposition, Tier 0/1/2 package catalog, ranked funding table with cutoff line, structural vs timing savings bridge, and implementation transition plan.",
+    "Rolling 12–18m P&L/headcount/cash table (Actual vs Forecast), AOP-to-Current Forecast variance bridge (Volume/Rate/Timing/One-off), and Forecast Accuracy & Bias Tracker (MAPE).",
+    "Top-down vs bottom-up reconciliation bridge with owned gap-closing actions, driver schedule, monthly/quarterly departmental P&L, headcount & payroll schedule, and assumptions register.",
+    "{scope.finance.reports}/annual_operating_plan_{YYYY-MM-DD}.md",
+    "{scope.finance.reports}/rolling_forecast_{YYYY-MM-DD}.md",
+    "{scope.finance.reports}/zbb_decision_packages_{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "Reconcile our board's top-down EUR 25M revenue / 18% EBITDA target against the EUR 23.4M / 12% bottom-up departmental submissions and build the monthly driver-based AOP",
+    "Roll our 12-month forecast forward after closing Q1 actuals, add Q1 next year, and bridge the full-year landing back to our frozen AOP",
+    "Run a zero-based budget reset on our EUR 4.2M G&A and Marketing cost base to hit a 15% structural reduction using Tier 0, Tier 1, and Tier 2 decision packages"
    ]
   },
   {
@@ -6002,6 +6593,38 @@
    ]
   },
   {
+   "skillName": "thirteen-week-cash-forecast",
+   "catLabel": "finance",
+   "area": "finance",
+   "desc": "Builds a rolling 13-week direct-method cash flow forecast by week, reconciling opening bank cash, weekly receipts and disbursements, minimum cash floor cushion, revolver…",
+   "summary": "Build a rolling 13-week direct-method cash flow forecast anchored to bank-statement cash, mapping dated weekly receipts and disbursements across Weeks 1–13, testing every week's ending balance against a minimum cash floor and revolver availability, rolling weekly forecast-versus-actual variances, and stress-testing short-term liquidity under adverse scenarios with a ranked mitigation playbook.",
+   "difficulty": "beginner",
+   "inputType": "data",
+   "outputType": "spreadsheet",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Finance Manager]",
+   "inputs": [
+    "cash-and-ledgers — Opening bank cash balance, AR aging/collections curve, AP aging/payment terms, payroll calendar, debt service, and tax/capex dates",
+    "minimum-cash-floor — Policy or covenant minimum cash floor and available revolver commitment",
+    "base-forecast — Baseline 13-week cash forecast note or uploaded weekly cash schedule",
+    "shock-parameters — Quantified shock parameters (revenue drop %, DSO stretch days, DPO compression days, revolver cut) and available self-help levers",
+    "prior-forecast — Prior week's 13-week cash forecast note",
+    "bank-actuals — Closed-week bank statement activity by receipt and disbursement category"
+   ],
+   "outputs": [
+    "Per-scenario trough cash, breach status (floor and covenant), and ranked mitigation playbook closing the worst-case gap.",
+    "Variance attribution table (timing vs permanent) and updated 13-week rolling forecast.",
+    "Weekly 13-week receipts and disbursements table, ending cash roll, cushion vs minimum cash floor, total liquidity, and trough flags.",
+    "{scope.finance.reports}/cash_forecast_13w_{YYYY-MM-DD}.md",
+    "{scope.finance.reports}/liquidity_stress_test_{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "Build a 13-week cash forecast from our opening bank balance, AR aging, and payroll schedule",
+    "Run a liquidity stress test on our 13-week forecast assuming a 15% billing drop and +10 days DSO stretch",
+    "Roll our 13-week cash forecast forward with Week 1 bank actuals and separate timing vs permanent variances"
+   ]
+  },
+  {
    "skillName": "trial-balance-generator",
    "catLabel": "finance",
    "area": "finance",
@@ -6071,6 +6694,34 @@
    ]
   },
   {
+   "skillName": "working-capital-optimizer",
+   "catLabel": "finance",
+   "area": "finance",
+   "desc": "Diagnoses the Cash Conversion Cycle (DIO + DSO - DPO), reconciles period-over-period Net Working Capital (NWC) bridges into operational cash release vs cash trap, and…",
+   "summary": "Diagnose and optimize Trade Net Working Capital ($\\text{NWC} = \\text{AR} + \\text{Inventory} - \\text{AP}$) and the Cash Conversion Cycle ($\\text{CCC} = \\text{DIO} + \\text{DSO} - \\text{DPO}$): compute consistent Days Sales Outstanding (DSO), Days Inventory Outstanding (DIO), and Days Payable Outstanding (DPO) on clean trade balances, reconcile period-over-period $\\Delta\\text{NWC}$ into volume growth versus efficiency changes, and rank actionable AR, inventory, and AP levers by one-time balance-sheet cash release and recurring P&L effect.",
+   "difficulty": "beginner",
+   "inputType": "data",
+   "outputType": "spreadsheet",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Finance Manager]",
+   "inputs": [
+    "working-capital-balances-and-flows — Revenue, COGS, Trade AR, Inventory, and Trade AP across periods (plus optional AR/AP aging buckets and SKU inventory breakdown)",
+    "benchmark-targets — Optional industry benchmark or internal target days for DSO, DIO, and DPO",
+    "diagnostic-or-balances — Baseline DSO/DIO/DPO metrics, Revenue, COGS, aging/SKU sub-ledgers, and customer/vendor payment terms"
+   ],
+   "outputs": [
+    "Multi-period DSO/DIO/DPO/CCC scorecard, Trade NWC % of revenue, and reconciled NWC cash bridge separating growth-driven build from days-efficiency drift.",
+    "Per-day cash sensitivity table, ranked AR/Inventory/AP cash-release levers (quick wins vs structural), one-time cash vs recurring P&L split, and 90-day action roadmap.",
+    "{scope.finance.reports}/working_capital_diagnostic_{YYYY-MM-DD}.md",
+    "{scope.finance.reports}/working_capital_playbook_{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "Compute our DSO, DIO, DPO, and Cash Conversion Cycle over the last 3 years and explain why NWC absorbed EUR 1.4M of cash this year",
+    "Size how much cash 1 day of DSO, DIO, and DPO is worth and rank our top quick-win and structural working capital levers",
+    "Build a 90-day working capital cash-release playbook from our AR aging, SKU inventory report, and AP payment terms"
+   ]
+  },
+  {
    "skillName": "wps-sif-generator",
    "catLabel": "finance",
    "area": "finance",
@@ -6101,6 +6752,40 @@
     "Generate a payroll submission",
     "Validate a compliance file",
     "Confirm payroll compliance status"
+   ]
+  },
+  {
+   "skillName": "activity-log-monitor",
+   "catLabel": "operations",
+   "area": "operations",
+   "desc": "Monitors a Google-Drive activity-log spreadsheet (e.g.",
+   "summary": "Watches a Google-Drive `.xlsx` activity log, detects what changed since the last check, and appends one dated row to the ## Check Log table of a tracking TaskNote — so a manager gets a running, at-a-glance history without opening the sheet. Purpose-built for the standard intern activity-log workbook (Work Log / Blockers & Questions / Learning Log tabs; tab names match ignoring case, spaces and punctuation) but driven entirely by caller-supplied parameters.",
+   "difficulty": "intermediate",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[config]",
+   "roles": "[Operations Manager]",
+   "inputs": [
+    "file-id — Google Drive file ID of the uploaded activity-log workbook.",
+    "task-path — Vault-relative TaskNote containing the Check Log table.",
+    "account — Named gws account used to download the workbook.",
+    "snapshot — Optional snapshot JSON path; otherwise derived from the TaskNote filename.",
+    "task-path — Vault-relative TaskNote used to derive the default snapshot name.",
+    "snapshot — Optional explicit baseline snapshot JSON path."
+   ],
+   "outputs": [
+    "activity-snapshot (json)",
+    "check-log-row (markdown)",
+    "prefer a permanent directory)",
+    "run-summary (text)",
+    "seed-summary (text)",
+    "stdout",
+    "{task-path}"
+   ],
+   "prompts": [
+    "Check the activity log and append today’s status to this tracking TaskNote.",
+    "Seed the shared intern workbook as the baseline without adding a Check Log row.",
+    "Monitor this Drive workbook and tell me prominently if there are any new blockers."
    ]
   },
   {
@@ -6820,6 +7505,72 @@
     "Customer issue",
     "New complaint",
     "Service failure"
+   ]
+  },
+  {
+   "skillName": "knowledge-base-articles",
+   "catLabel": "operations",
+   "area": "operations",
+   "desc": "Turns resolved customer issues into help and FAQ articles with a named owner and a verified_at date, writes and closes known-issue and service-notice articles, and lists…",
+   "summary": "Captures the answer to a resolved customer question so the next customer finds it without asking: a how-to, a troubleshooting article or an FAQ, written in the customer's words, checked against the resolution and given an owner and a `verified_at` date. Problems that are not fixed yet, and planned changes such as a holiday closure, get a known issue or service notice article with a status and a dated update log. A bundled script lists the articles whose owner is missing, whose content has not been checked within the limit, or whose notice was left open or resolved too long. Before anything is written, an answer-or-escalate rule decides whether the answer is the writer's to give.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[Operations Manager, Content Manager]",
+   "inputs": [
+    "resolved-issue — The resolved ticket, email thread, call note or case record, as supplied by the user.",
+    "scope — `company`, or a client-id under {company.clients}/ — decides which knowledge-base folder holds the article.",
+    "audience — Who reads the article; customers when omitted. (customers | staff)",
+    "situation — What customers see or what changes, who is affected, since when, the workaround and any approved date.",
+    "notice — An existing notice to update or close; absent for a new notice.",
+    "scope — `company`, or a client-id under {company.clients}/.",
+    "articles — Every help-article note in the folder; the script reads each one's frontmatter (the folder has no index file, because each article carries its own owner and dates).",
+    "limits — Day limits that differ from the defaults (180 for articles, 7 for open notices, 30 for resolved notices)."
+   ],
+   "outputs": [
+    "Knowledge-base note (status draft) with owner, verified_at, generated_by, generated_at, article_type, audience and sources; the scratch path is the no-vault fallback.",
+    "Knowledge-base note with article_type known-issue or service-notice, notice_status, owner and today's verified_at.",
+    "Script output, actions grouped by owner and rule, and the run date.",
+    "prefer a permanent directory)",
+    "{scope.knowledge-base}/help-articles/{article-slug}.md",
+    "{scope.knowledge-base}/help-articles/{notice-slug}.md"
+   ],
+   "prompts": [
+    "This ticket about missing assembly instructions is solved — write a help article from it",
+    "Add 'do you deliver on Saturdays' to our FAQ",
+    "Post a known issue: no delivery slots for postcodes 9000 to 9099 until the carrier adds a route",
+    "Which of our help articles are out of date?"
+   ]
+  },
+  {
+   "skillName": "legal-risk-triage",
+   "catLabel": "compliance",
+   "area": "operations",
+   "desc": "Rates a legal exposure (dispute, regulator letter, IP claim, employment claim, data incident, contract breach) on severity and likelihood and decides whether to handle…",
+   "summary": "Helps a small or mid-sized business decide what to do the moment a legal problem arrives: a claim, a regulator's letter, an employee's complaint, a data leak, a contract dispute. The person triaging rates severity and likelihood with a reason for each; a script scores them against the owner's thresholds, applies escalation triggers (regulator contact always escalates), and returns one decision: handle in-house, use an approved template, or escalate to outside counsel. Escalated matters stop at a DRAFT FOR COUNSEL REVIEW; nothing goes out until a lawyer has seen it. Not a legal opinion; does not replace legal advice. Written for EU, Benelux and Gulf businesses; method inspired by w95/awesome-claude-corporate-skills (MIT).",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Operations Manager, Finance Manager]",
+   "inputs": [
+    "exposure — What arrived or happened, from whom, when, which country, deadline, amount, people and data involved",
+    "incoming-document — The letter, e-mail, claim or incident note that started the matter",
+    "thresholds — Owner's score bands, amount threshold and urgent window",
+    "exposure-file — Exposure YAML written during the triage run, extended with facts, documents, options and questions"
+   ],
+   "outputs": [
+    "Written only on request; type report, report_type legal-risk-triage",
+    "type report, report_type legal-risk-memo, status draft",
+    "{company.legal}/legal-risk-memo-{YYYY-MM-DD}-{slug}.md",
+    "{company.legal}/legal-risk-triage-{YYYY-MM-DD}-{slug}.md"
+   ],
+   "prompts": [
+    "The labour inspectorate wants our warehouse timesheets by next Monday. What do we do?",
+    "Our packaging supplier claims late-payment penalties on three invoices. Can I just answer it?",
+    "We e-mailed a customer list to the wrong company this morning.",
+    "Write this up for our lawyer."
    ]
   },
   {
@@ -7844,6 +8595,50 @@
    ]
   },
   {
+   "skillName": "compensation-benchmarking",
+   "catLabel": "human-resources",
+   "area": "people",
+   "desc": "Builds salary bands from sourced market data and checks pay against them: compa-ratio and range penetration, a pay equity review with small groups withheld, a merit…",
+   "summary": "Sets and checks pay structure for a small or mid-sized business: salary bands pegged to a named market source, how current pay sits in them, whether groups doing work of equal value are paid alike, how a merit budget is shared out, and where a proposed offer lands. A script computes every figure from the inputs; the owner and managers decide every person's pay. Group figures pass the shared people-data gates (minimum group size, sign-off for sensitive categories), which this skill owns for itself and for `employee-engagement-survey`. Method inspired by w95/awesome-claude-corporate-skills (MIT), rewritten for EU, Benelux and Gulf practice.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, HR Manager, Finance Manager]",
+   "inputs": [
+    "bands — Bands YAML written during the run — grade, market reference, its source, spread",
+    "roster — Roster CSV export from payroll or the HR system (id code, grade, base_pay)",
+    "gate-config — Owner's people-data gate config (minimum group size, sign-offs)",
+    "roster — Roster CSV with id code, grade, base_pay, the compared dimension and factor columns",
+    "dimension — Roster column compared (for example gender); protected dimensions need an owner sign-off",
+    "gate-config — Owner's people-data gate config carrying the sign-off for the compared dimension",
+    "roster — Roster CSV with id code, grade, base_pay and rating",
+    "matrix — Owner-approved merit matrix YAML with its source",
+    "budget-pct — Merit budget as a percent of base payroll in the cycle, set by the owner",
+    "grade — Grade of the role offered",
+    "proposed — Proposed annual base pay",
+    "roster — Roster CSV for the internal parity check"
+   ],
+   "outputs": [
+    "Confidential per-person draft proposals, written only with --worksheet",
+    "Written only on request; type report, report_type offer-package",
+    "type report, report_type compensation-bands",
+    "type report, report_type merit-cycle-plan; aggregates only",
+    "type report, report_type pay-equity-review; aggregates only, no names or ids",
+    "{company.hr.compensation}/compensation-bands-{YYYY-MM-DD}.md",
+    "{company.hr.compensation}/merit-cycle-plan-{cycle}.md",
+    "{company.hr.compensation}/merit-worksheet-{cycle}.csv",
+    "{company.hr.compensation}/offer-{role-slug}-{YYYY-MM-DD}.md",
+    "{company.hr.compensation}/pay-equity-review-{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "Build salary bands for our four grades from the sector survey I attached.",
+    "Run a pay equity review by gender across grades; the sign-off is in the gate config.",
+    "Plan the raises: 3% budget, here is the roster with ratings and our merit matrix.",
+    "We want to offer 50 500 for the G3 planner role. Is that in line?"
+   ]
+  },
+  {
    "skillName": "confident-speaking",
    "catLabel": "human-resources",
    "area": "people",
@@ -7966,6 +8761,47 @@
     "Doing too much",
     "Add 'book the venue for the offsite' to Sam's stack for this week",
     "Run today's standup with my assistant"
+   ]
+  },
+  {
+   "skillName": "employee-engagement-survey",
+   "catLabel": "human-resources",
+   "area": "people",
+   "desc": "Designs, scores and follows up an employee engagement survey: item selection from a question bank, a pre-launch design check, favourable scores per item and driver with…",
+   "summary": "Runs the full cycle of an employee engagement survey for a small or mid-sized business: plan the survey and check that its breakdowns can stay anonymous, score the results, choose one to three priorities with the owner, and track them with short pulses. A script computes every score from the export. The privacy rules are the shared people-data gates owned by `compensation-benchmarking`: no breakdown for a group under the minimum group size, no sensitive-category cut without the owner's sign-off, and a legal and works-council check before launch. Method inspired by w95/awesome-claude-corporate-skills (MIT), rewritten for small teams where \"anonymous\" results are easy to trace.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, HR Manager]",
+   "inputs": [
+    "purpose — What decision the results inform, who acts on them and the share-back date",
+    "headcount — Headcount per planned breakdown group (YAML), from the HR system",
+    "gate-config — Owner's people-data gate config (minimum group size, sign-offs)",
+    "responses — Response export CSV from the survey tool, one row per respondent; identifiers and comments are dropped",
+    "items — Item map YAML used at launch",
+    "previous — Aggregate JSON of the previous run, saved with --save-json",
+    "results — The results report written by the analyze route",
+    "responses — Pulse response export CSV",
+    "history — Aggregate JSON files of earlier runs, oldest first"
+   ],
+   "outputs": [
+    "Aggregates for the next comparison; no respondent rows",
+    "type report, report_type engagement-action-plan",
+    "type report, report_type engagement-pulse-results",
+    "type report, report_type engagement-survey-design",
+    "type report, report_type engagement-survey-results; aggregates only",
+    "{company.hr}/engagement/{YYYY-MM-DD}_{slug}.json",
+    "{company.hr}/engagement/{YYYY-MM-DD}_{slug}_action-plan.md",
+    "{company.hr}/engagement/{YYYY-MM-DD}_{slug}_design.md",
+    "{company.hr}/engagement/{YYYY-MM-DD}_{slug}_pulse.md",
+    "{company.hr}/engagement/{YYYY-MM-DD}_{slug}_results.md"
+   ],
+   "prompts": [
+    "We want to run our first staff survey in October. Help me choose the questions.",
+    "Here is the Forms export of this year's survey; compare it with last year.",
+    "Workload and communication came out lowest. Draft the action plan and the share-back email.",
+    "Set up a six-question pulse for March on the two priorities."
    ]
   },
   {
@@ -8173,6 +9009,45 @@
    ]
   },
   {
+   "skillName": "leader-practice-check",
+   "catLabel": "human-resources",
+   "area": "people",
+   "desc": "Scores a manager's self-assessment on ten leadership and management practices (1-5), with weekly-meeting, one-on-one and thinking-time counts from the vault beside the…",
+   "summary": "A manager rates how often they practise ten habits, five of leadership and five of management, on a 1–5 scale. The skill shows vault evidence beside three of them (weekly team meetings in the last 8 weeks, one-on-one and quarterly conversations, protected thinking-time sessions), computes the scores, asks for a development action wherever a rating is below 3, tracks the trend across assessments and compares the self-ratings with anonymised ratings from direct reports. Evidence informs a rating and never sets one. Adapted from the open-source CEOS project (MIT) and the EOS methodology; practice and meeting names are generic.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, HR Manager]",
+   "inputs": [
+    "person — Manager's name, role and slug (lowercase-hyphenated)",
+    "ratings — The manager's own whole-number rating from 1 to 5 for each of the ten practices, collected one question at a time",
+    "ceo_module — Add the six strategy-role reflection questions; offered only to the person who runs the organisation",
+    "meetings — Meeting notes counted as evidence for the weekly meeting rhythm and protected thinking time",
+    "conversations — One-on-one, quarterly conversation and check-in notes the manager attended, written by one-on-ones",
+    "person-slug — Manager's slug",
+    "assessments — Assessment and 360 notes written by earlier runs of this skill",
+    "save — Write the review as a note; by default it is shown only",
+    "responses — Ratings file (CSV, YAML or JSON) handed over by whoever collected the answers; one row per response, one column per practice id",
+    "invited — Number of direct reports asked, for the response rate",
+    "self-assessment — The latest self-assessment the team's ratings are compared with"
+   ],
+   "outputs": [
+    "Anonymised aggregates only; type report, report_type leader-practice-360",
+    "Written only on request; type report, report_type leader-practice-review",
+    "type report, report_type leader-practice-assessment",
+    "{company.people}/{person-slug}/{person-slug}_leader-practice-360_{YYYY-MM-DD}.md",
+    "{company.people}/{person-slug}/{person-slug}_leader-practice-review_{YYYY-MM-DD}.md",
+    "{company.people}/{person-slug}/{person-slug}_leader-practice_{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "How am I doing as a manager? Run the practice check.",
+    "Run my leadership self-assessment and add the CEO strategy questions.",
+    "Show my leadership trend since last year.",
+    "My team filled in the 360 form, here is the export."
+   ]
+  },
+  {
    "skillName": "one-on-ones",
    "catLabel": "human-resources",
    "area": "people",
@@ -8317,6 +9192,31 @@
    ]
   },
   {
+   "skillName": "prepare-application",
+   "catLabel": "human-resources",
+   "area": "people",
+   "desc": "Draft factual, tailored job-application materials — cover letter, CV summary, application answers — from one selected vacancy note and approved candidate evidence, saved…",
+   "summary": "Run `/prepare-application path/to/job-note.md [material-type]` from the vault root. The skill may also run when the candidate asks for application materials in plain words; it produces drafts for the candidate to review. It reads one applicant-side vacancy note and the approved candidate profile, drafts only from documented evidence, saves the draft as a local note and links it from the vacancy.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[context-pack]",
+   "roles": "[]",
+   "inputs": [
+    "job-note — The one vacancy note the material is for.",
+    "candidate-profile — Approved candidate profile and the evidence it links to.",
+    "material-type — Which material to draft; asked for when absent. (cv-summary | cover-letter | application-answers)"
+   ],
+   "outputs": [
+    "A dated draft note with type application-material, linked from the vacancy note's Application materials section.",
+    "{me.job-search.materials}/{vacancy note name}/{YYYY-MM-DD} - {Material Type}.md"
+   ],
+   "prompts": [
+    "/prepare-application Functional Analyst - VEB cover-letter",
+    "/prepare-application Integration Architect - Ravago application-answers"
+   ]
+  },
+  {
    "skillName": "review-job",
    "catLabel": "human-resources",
    "area": "people",
@@ -8338,6 +9238,41 @@
    "prompts": [
     "/review-job Functional Analyst - VEB",
     "/review-job path/to/Jobs/Inbox/Data Analyst Antwerp - USG Professionals.md"
+   ]
+  },
+  {
+   "skillName": "seat-chart",
+   "catLabel": "human-resources",
+   "area": "people",
+   "desc": "Keeps one seat chart per company, the note that says which person owns which function, who reports to whom, each seat's 3-7 responsibilities and the KPI ids it answers…",
+   "summary": "Keep one seat chart per company at `{company.hr}/seat-chart.md`: every function of the business as a seat with one owner, a reporting line, 3-7 responsibilities and the KPI ids from the company KPI registry that the seat answers for. The skill renders the chart as a tree, is the only writer of the note (every change shows a diff and waits for the owner's confirmation), and audits it against the employee notes and the KPI registry. Adapted from the open-source CEOS project (MIT) and the EOS methodology; the generic name \"seat chart\" is used throughout.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Operations Manager, HR Manager]",
+   "inputs": [
+    "seat-chart — The seat chart note; when missing the route offers the update route to create it.",
+    "change — What should change, stated by the owner (seat, owner, reports-to, responsibilities, KPI ids).",
+    "seat-chart — The current chart; absent on first use, when the top seat is added first and the note is created from the template.",
+    "kpi-registry — KPI ids the seat may list; an unknown id is shown as a warning before the write.",
+    "seat-chart — The seat chart note.",
+    "employee-notes — Employee notes (role, manager, status); missing is a source gap and skips those checks.",
+    "kpi-registry — KPI registry whose ids the chart's KPI ids must match; missing is a source gap."
+   ],
+   "outputs": [
+    "Findings table and closing Source gaps line.",
+    "Optional copy of the report, written only when the owner asks to keep it (--output).",
+    "The chart with the confirmed change and a refreshed modified date; only changed rows are re-rendered.",
+    "Tree from Reports to with owner, responsibility and KPI counts and a filled/open summary (JSON with --json).",
+    "prefer a permanent directory)",
+    "stdout",
+    "{company.hr}/seat-chart.md"
+   ],
+   "prompts": [
+    "Show me the seat chart",
+    "Add a Customer support seat under Operations, open for now",
+    "Audit the seat chart before our quarterly planning"
    ]
   },
   {
@@ -8486,6 +9421,55 @@
    ]
   },
   {
+   "skillName": "ai-implementation-readiness",
+   "catLabel": "business",
+   "area": "strategy",
+   "desc": "Assesses whether an organisation is ready for a planned AI implementation before a vendor's forward-deployed engineers or an integration partner's sprint starts, and…",
+   "summary": "Checks, before expensive implementation engineers arrive, whether the organisation can use their time: is the problem real and measured, is the data reachable, are the agreements signed, do the people have time, and is there a way to tell whether the result is good. The scorecard has twelve dimensions, each tied to a published cause of AI project failure. A script recomputes the verdict from the evidence in the note, so no verdict is typed by hand. The gaps become a plan scheduled backward from the start date, and the preparation ends with a pack the engineers can work from on their first morning.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Operations Manager]",
+   "inputs": [
+    "implementation — What will be implemented, in which process, by whom and from which date, in the user's words.",
+    "scope — `company`, or a client-id under {company.clients}/ — decides which project-management folder holds the engagement folder.",
+    "profile — Who does the implementation. Skill-local. `vendor-engineers` asks for a paired client engineer and agreements with the AI vendor; `partner-sprint` accepts a named internal owner and a maintenance agreement with the partner as evidence. (vendor-engineers | partner-sprint)",
+    "organisation-profile — Company or client profile, read for size, countries and sector, which decide the regulatory steps.",
+    "evidence — Process maps, exports, contracts, access confirmations and meeting notes the scores are based on.",
+    "assessment — The readiness assessment whose gaps the plan must close.",
+    "engineers-start — The day the engineers are due to start; every action is scheduled backward from it.",
+    "process-walkthrough — The process steps and the systems each step touches, from the process owner.",
+    "system-register — An existing system or data register, export or architecture document to start the list from.",
+    "cases — Historical cases from the existing process with the outcome reached, and cases written by subject experts.",
+    "probe-results — Results file of a feasibility probe (columns id, result) marked by a subject expert, kept as probe-results.csv in the engagement folder.",
+    "assessment — The readiness assessment in the engagement folder; the plan, inventory and test set are read from the same folder.",
+    "contacts — The sponsor, process owner, IT contact, security or legal contact and the paired engineer or internal owner, each with a way to reach them.",
+    "criteria — The sponsor's success and stop criteria, each with a measure and a threshold.",
+    "accepted-risks — Blockers the sponsor accepts in writing (a verdict of prepare, an open action, access granted but not tested), each with the sponsor's name, the date and the reason."
+   ],
+   "outputs": [
+    "Analysis note (analysis_type ai-data-access-inventory) with the Inventory table the completeness check reads.",
+    "Analysis note (analysis_type ai-engagement-first-day-pack) with contacts, access state, test set, first week and success and stop criteria.",
+    "Analysis note (analysis_type ai-implementation-readiness, status draft) with Summary, Fit, Scorecard, Good outcome and Gaps; the scratch path is the no-vault fallback.",
+    "Analysis note (analysis_type ai-readiness-preparation-plan) with the Actions table, computed latest start and due dates, and the sponsor's decision when actions are late.",
+    "Test set with strata, source, personal-data marking and a dev or held-out assignment per item.",
+    "The previous assessment, renamed with its created date before a new one is written, so every verdict stays on record.",
+    "{scope.project-management}/ai-readiness-{engagement-slug}/data-access-inventory.md",
+    "{scope.project-management}/ai-readiness-{engagement-slug}/first-day-pack.md",
+    "{scope.project-management}/ai-readiness-{engagement-slug}/preparation-plan.md",
+    "{scope.project-management}/ai-readiness-{engagement-slug}/readiness-assessment-{YYYY-MM-DD}.md",
+    "{scope.project-management}/ai-readiness-{engagement-slug}/readiness-assessment.md",
+    "{scope.project-management}/ai-readiness-{engagement-slug}/test-set.csv"
+   ],
+   "prompts": [
+    "The vendor's engineers start in March. Are we ready for them?",
+    "Prepare Acme for the implementation sprint: what has to be done before the partner arrives?",
+    "Build the test set for the invoice-matching pilot from these 60 historical cases",
+    "Make the first-day pack for the implementation team"
+   ]
+  },
+  {
    "skillName": "ai-product-patterns",
    "catLabel": "product-management",
    "area": "strategy",
@@ -8546,6 +9530,44 @@
     "Scope a week-1 AI prototype with fallback paths",
     "Design an AI-native workflow for our startup product",
     "What AI model should we use and what will it cost?"
+   ]
+  },
+  {
+   "skillName": "ai-transformation",
+   "catLabel": "business",
+   "area": "strategy",
+   "desc": "Builds AI transformation plans from a single task to an entire department.",
+   "summary": "Builds AI transformation plans from a single task to an entire department. Use when the user says 'transform workflows with AI,' 'AI readiness,' 'AI adoption roadmap,' 'make a team AI-native,' or 'plan an AI rollout.' Scales output automatically for task, individual, team, or department scope.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Operations Manager]",
+   "inputs": [
+    "scope — `company`, or a client-id under the client tree (`client.root`) — a string with one reserved value, not a closed set",
+    "depth — Transformation scope (Task, Individual, Team or Department) — controls analysis depth, output template and which quality standards apply. Distinct from `scope`, which is the company/client root used in `location:` (task | individual | team | department)",
+    "mode — Standard Mode (default) or Bright Spot Scaling Mode (standard | bright-spot-scaling)",
+    "profile — Company or client profile — identity and stage.",
+    "icp — ICP — target customer the strategy is for.",
+    "offerings — Offerings catalogue — what is being strategised.",
+    "marketing-context — Positioning, narrative, and competitive frame.",
+    "business_context — Company profile and operating context; defaults to the vault profile",
+    "function — Function or process being assessed for AI leverage",
+    "transformation_plan — Draft plan to pressure-test",
+    "constraints — Budget, headcount, and timeline limits the plan must respect"
+   ],
+   "outputs": [
+    "transformation-plan (markdown)",
+    "transformation-scope (markdown)",
+    "validated-plan (markdown)",
+    "{scope.processes}/ai-transformation-{YYYY-MM-DD}.md"
+   ],
+   "prompts": [
+    "transform workflows with AI",
+    "AI readiness",
+    "AI adoption roadmap",
+    "make a team AI-native",
+    "plan an AI rollout."
    ]
   },
   {
@@ -8882,6 +9904,72 @@
    ],
    "prompts": [
     "Run a business baseline on my operations\" · \"Map my business and identify bottlenecks\" · \"Create a bow-tie funnel for my SaaS product\" · \"Give me an Excalidraw swimlane I can drag around"
+   ]
+  },
+  {
+   "skillName": "business-case-builder",
+   "catLabel": "business",
+   "area": "strategy",
+   "desc": "Builds a one-to-three-page business case for a proposed investment or change — problem, options including do nothing, sourced cost and benefit lines, simple ROI and…",
+   "summary": "Writes the short document a decision-maker needs to approve, reject or stage a proposed investment or change: what problem it solves, what the alternatives are (always including doing nothing), what it costs and returns year by year, how the answer holds up when things go worse, which risks come with it, and who signs. Every benefit line carries a source or an explicit assumption tag, the conservative figure is used, and a bundled script recomputes the totals, ROI, payback and sensitivity from the tables so no headline number is typed by hand.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Product Manager, Operations Manager, Finance Manager]",
+   "inputs": [
+    "proposal — The investment or change proposed, and the decision asked, in the user's words.",
+    "decision-forum — Who decides and by when (a management meeting, the owner, a board, a client sponsor).",
+    "evidence — Quotes, invoices, payroll figures, logs or exports the cost and benefit lines are built from.",
+    "scope — `company`, or a client-id under {company.clients}/ — decides which project-management folder holds the note.",
+    "draft — The business case, budget request or investment proposal to check, as supplied by the user.",
+    "case — A business case note in the template format written by the build route."
+   ],
+   "outputs": [
+    "Analysis note (analysis_type business-case, status draft) in the template format the recompute script reads; the scratch path is the no-vault fallback.",
+    "Review report — verdict, findings ranked by how much they change the decision, a fix for each, and the recomputed figures.",
+    "The same note updated in place — Summary and Sensitivity replaced from the script, a changed recommendation dated and explained.",
+    "prefer a permanent directory)",
+    "{scope.project-management}/business-case-{YYYY-MM-DD}-{case-slug}.md"
+   ],
+   "prompts": [
+    "Write a business case for hiring a second customer service person",
+    "Should we buy the new cutting machine or keep outsourcing? Make the case with these quotes",
+    "Review this request for a second van before it goes to the management meeting",
+    "The supplier raised the quote by 15% — update the numbers in my business case"
+   ]
+  },
+  {
+   "skillName": "business-data-analysis",
+   "catLabel": "business",
+   "area": "strategy",
+   "desc": "Analyzes a business dataset in three steps — profile what is in it, answer a question with traceable statistics, and QA the result before it is shared.",
+   "summary": "Turns a business dataset into findings a manager can act on and an analyst can defend. The skill runs as one pipeline with three routes: `profile` describes what the data holds and how far it can be trusted, `analyze` answers one question with figures that trace to their source, and `validate` checks a draft analysis before anyone else sees it. Every figure is computed with a tool, never estimated, and every exclusion is counted and written down.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Product Manager, Operations Manager, Finance Manager]",
+   "inputs": [
+    "dataset — The data as a CSV export, a spreadsheet or a Markdown table supplied by the user.",
+    "context — Where the data came from, who owns it and what it will be used for.",
+    "dataset — The data the question is answered from.",
+    "question — The question in the user's words; restated as measure, population and period before any figure is computed.",
+    "profile — A profile note from the profile route; when absent, profile passes 1 to 3 run first.",
+    "draft — The analysis, slide, report or workbook to check, as supplied by the user.",
+    "dataset — The source data, used to re-compute key figures; without it the check is limited to internal consistency."
+   ],
+   "outputs": [
+    "Analysis note (analysis_type data-analysis) — answer first, findings with sources, caveats and the analysis record.",
+    "Analysis note (analysis_type data-profile) with field table, numbered quality findings and open questions for the data owner.",
+    "QA report with a result and evidence per check, failures with fixes, caveats and the verdict.",
+    "prefer a permanent directory)"
+   ],
+   "prompts": [
+    "Here is our order export for the last quarter — what is in it and can I trust it?",
+    "Did the average job value change after we raised prices in September?",
+    "Which of these regions really differs from the others, or is it noise?",
+    "Check this sales slide before I show it to the partners on Monday."
    ]
   },
   {
@@ -9502,6 +10590,52 @@
    ]
   },
   {
+   "skillName": "market-calendar",
+   "catLabel": "business",
+   "area": "strategy",
+   "desc": "Keeps one rolling market calendar per company: trade fairs, partner milestones, launches, fundraising dates and team blackout periods, each with its relevance, the Rock…",
+   "summary": "Keeps the dates outside the business that should shape its quarter in one note: market events, partner milestones, launches, fundraising deadlines and the team's own blackout periods. The note sits beside the company strategy, gets read at Quarterly Replan and in the weekly review, and is checked against the quarter's Rocks (quarterly goals, 3 to 7 per quarter) so a launch is not planned into a holiday week and a major trade fair does not pass without a Rock deciding what to get out of it. Adapted from the open-source CEOS project (MIT).",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Head of Marketing, Head of Sales]",
+   "inputs": [
+    "market-calendar — The company's market calendar note",
+    "rocks — Rock notes, read only to resolve the titles of linked Rocks",
+    "months-back — Months before today to show; default 3",
+    "months-ahead — Months after today to show; default 3",
+    "date — YYYY-MM-DD, or a range written YYYY-MM-DD/YYYY-MM-DD",
+    "event — Short event name",
+    "kind — Kind of event; definitions in references/calendar-format.md (market | partner | launch | fundraising | constraint)",
+    "relevance — How much the event should weigh in Rock-setting (high | medium | low)",
+    "why — One line on why the event matters",
+    "rock — Linked Rock as YYYY-QN/rock-NNN",
+    "region — Region id whose public holidays to import as constraints",
+    "regional-context — Regional-context note whose Business Customs & Calendar tables supply holidays",
+    "signal-cycle-log — Trigger-event-scout cycle log, read for dated field events such as exhibitions",
+    "event — Event name, or a unique part of it",
+    "date — Start date, to pick between events with the same name",
+    "outcome — What happened, with the result that matters to the linked Rock where there is one",
+    "rocks — The quarter's Rock notes; when the folder is missing the events are reported as planning input",
+    "quarter — YYYY-QN; default the quarter after today's"
+   ],
+   "outputs": [
+    "Events in the quarter and the findings, each with the action it calls for",
+    "Month-grouped event list with flags",
+    "The calendar note with the new rows, sorted by date",
+    "market-calendar (markdown)",
+    "{company.strategy}/market-calendar.md"
+   ],
+   "prompts": [
+    "Show the market calendar",
+    "Add the March trade fair, high relevance, it feeds the distributor Rock",
+    "Import the Belgian public holidays into the calendar",
+    "The expo is over: we got 14 qualified leads",
+    "Check next quarter's events against our Rocks"
+   ]
+  },
+  {
    "skillName": "market-sizing-analysis",
    "catLabel": "product-management",
    "area": "strategy",
@@ -9827,6 +10961,50 @@
     "Apply Value vs Effort analysis to these feature requests",
     "Help me say no to this feature request gracefully",
     "Run a Kano model analysis on our proposed features"
+   ]
+  },
+  {
+   "skillName": "problem-structuring",
+   "catLabel": "product-management",
+   "area": "strategy",
+   "desc": "Structures a business question into a MECE issue tree, a day-1 hypothesis tree with a kill test per branch, and a synthesis that turns the evidence into three insights…",
+   "summary": "Turns a vague business question into work that can be tested and decided: an issue tree that splits the problem without overlap or gaps, a hypothesis tree that commits to a day-1 answer with a test that could kill each part, and a synthesis that reduces the returned evidence to three insights, each ending in what the reader should do.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Product Manager, Operations Manager]",
+   "inputs": [
+    "question — The business question as the user states it; the route sharpens it",
+    "scope — `company`, or a client-id under {company.clients}/ — a string with one reserved value, not a closed set",
+    "day-1-answer — The user's gut answer today; when absent the route proposes one from the starting branch for the user to accept or replace",
+    "timebox — Time and budget available for testing; decides how many tests are kept",
+    "known-facts — Figures and findings the user already has, each with its source; the only figures the trees may quote",
+    "evidence — Evidence already gathered (pasted text or a list of vault paths); when present the synthesis section is written in the same run",
+    "known-facts — Figures and findings the user already has, each with its source; used to size impact when prioritising",
+    "question — The governing question, sharpened or as stated",
+    "day-1-answer — The user's gut answer today; the route asks for one before proposing its own",
+    "prior-run — An earlier issue-tree note; its sharpened question and starting branch frame the hypothesis",
+    "evidence — Interview notes, transcripts, survey results or test results, pasted or as a list of vault paths",
+    "evidence-file — A caller-supplied export or transcript file to read alongside the pasted evidence",
+    "reader — Who will act on the synthesis; shapes every so-what line",
+    "decision — The call the synthesis serves; without it the output is a summary",
+    "prior-run — An earlier full-structure or hypothesis-tree note; its kill criteria decide the verdicts"
+   ],
+   "outputs": [
+    "type: knowledge-base, status: draft; links the prior run in related and appends one link line to it",
+    "type: knowledge-base, status: draft; never overwrites — a taken name gets a -2 suffix",
+    "{scope.knowledge-base.product}/problem-structuring-hypothesis-tree-{YYYY-MM-DD}-{question-slug}.md",
+    "{scope.knowledge-base.product}/problem-structuring-issue-tree-{YYYY-MM-DD}-{question-slug}.md",
+    "{scope.knowledge-base.product}/problem-structuring-synthesis-{YYYY-MM-DD}-{question-slug}.md",
+    "{scope.knowledge-base.product}/problem-structuring-{YYYY-MM-DD}-{question-slug}.md"
+   ],
+   "prompts": [
+    "Our churn is up. Help me structure this before the team starts digging.",
+    "Build an issue tree for: should we open a second warehouse next year?",
+    "My gut says we should drop the lowest pricing tier. Turn that into a hypothesis tree with tests.",
+    "Here are 12 customer interview notes. What are the three things the CEO needs to hear?",
+    "The tests from last month's hypothesis tree are back. Which branches survived?"
    ]
   },
   {
@@ -10311,6 +11489,48 @@
    ]
   },
   {
+   "skillName": "workshop-designer",
+   "catLabel": "business",
+   "area": "strategy",
+   "desc": "Designs half-day and full-day strategy workshops that end in a committed decision with named owners, producing an hour-by-hour agenda, breakout prompts with expected…",
+   "summary": "Designs a strategy workshop around one test: what artifact leaves the room, and who owns the next step. The output is a single workshop design note — charter, pre-reads, hour-by-hour agenda, breakout cards, facilitator guide, pre-built artifact, commitments table and the 24-hour follow-up — built backwards from the artifact so every block produces part of it. A bundled checker verifies the agenda's timing, modes, breaks and decide-then-commit order.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder, Product Manager, Operations Manager]",
+   "inputs": [
+    "goal — What the session must achieve, in the user's words; reduced to one outcome that names an artifact.",
+    "duration — Session length; selects the agenda skeleton and the total-length range the checker applies. (half-day | full-day)",
+    "attendees — Names and job roles of the people in the room; each is assigned decider, contributor or observer.",
+    "open-question — The decision space the session resolves, stated as one question.",
+    "locked-items — Constraints and prior decisions that are settled going in; pre-filled in the artifact and not debated.",
+    "artifact — The artifact the room fills in; chosen from the goal when omitted. (strategy-on-a-page | decision-memo | okr-set | 90-day-plan | prioritised-roadmap)",
+    "decider — The person or decision rule that makes the call; asked for when missing, because the decide block needs it.",
+    "workshop-date — Session date; sets the pre-read send date and the follow-up review date.",
+    "profile — Company or client profile, read for the situation summary pre-read and the room-specific risks.",
+    "scope — `company`, or a client-id under {company.clients}/ — decides which meetings folder holds the note.",
+    "draft-agenda — The draft agenda as pasted text or a document the user supplies.",
+    "duration — Session length the draft is meant for; sets the total-length range the checker applies. (half-day | full-day)",
+    "goal — The intended outcome; when missing, the review's first finding asks for one.",
+    "workshop-note — The workshop design note written by the design-workshop route.",
+    "session-notes — Notes, a transcript or a transcription of the wall from the session itself."
+   ],
+   "outputs": [
+    "Findings table ranked by consequence, the corrected agenda and the checker result.",
+    "Meeting note (meeting_type workshop, status scheduled) holding the full workshop kit; the scratch path is the no-vault fallback.",
+    "The same meeting note updated in place — status completed, artifact and commitments filled, follow-up drafted.",
+    "prefer a permanent directory)",
+    "{scope.meetings}/workshop-{YYYY-MM-DD}-{workshop-slug}.md"
+   ],
+   "prompts": [
+    "Design a full-day offsite for our leadership team to decide where next quarter's spare engineering capacity goes",
+    "Plan a half-day workshop to agree our three partner types, with owners",
+    "Review this workshop agenda — we keep leaving without decisions",
+    "Here are the notes from yesterday's strategy day; write the follow-up and the commitments table"
+   ]
+  },
+  {
    "skillName": "zero-to-launch",
    "catLabel": "product-management",
    "area": "strategy",
@@ -10553,6 +11773,34 @@
     "Find my business idea",
     "Find my niche",
     "What should I sell"
+   ]
+  },
+  {
+   "skillName": "model-release-briefing",
+   "catLabel": "research",
+   "area": "research",
+   "desc": "Generate personalized AI model release briefings from announcements.",
+   "summary": "Generate personalized briefings for AI model releases based on user context and workflows.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[]",
+   "inputs": [
+    "url — Announcement, model card, or release-notes URL to brief from",
+    "release_text — Pasted announcement or release notes",
+    "model_name — Model to look up, e.g. claude-opus-5",
+    "vendor — Vendor, when the name is ambiguous across providers"
+   ],
+   "outputs": [
+    "release-briefing (markdown)",
+    "{resource.reference}/ai-models/{model-name} - Personalized Briefing.md"
+   ],
+   "prompts": [
+    "Brief me on the latest Claude model release",
+    "What does this GPT-5 announcement mean for our workflows?",
+    "Explain this Gemini update and how it affects our product",
+    "Summarize the key capabilities from this model release blog post"
    ]
   },
   {
@@ -11334,6 +12582,67 @@
    ]
   },
   {
+   "skillName": "brochure-generator",
+   "catLabel": "documents",
+   "area": "foundational",
+   "desc": "Generates 16-page corporate brochures as SVG pages from YAML config and layout files, converts them to print-ready PDF/EPS with Inkscape, and downloads placeholder…",
+   "summary": "Generate 16-page corporate brochures from YAML config and layout files. Content lives in YAML — no code changes needed for design iterations.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[Head of Marketing]",
+   "inputs": [
+    "company_brand — Company brand assets record in the brand folder (brand-system discover-assets) — logo files, colours. Recommended, not required.",
+    "client_brand — Client brand basics in the brand folder (brand.json, shipped by the client template) — colours, fonts, logo. Recommended, not required.",
+    "client-design-system — Client design system for client-branded brochures.",
+    "client-profile — Client profile — entity details on the brochure.",
+    "profile — company.profile — Company info, services",
+    "brand — Brand design system — colors, fonts, logo",
+    "request — What to produce",
+    "scope — `company`, or a client-id under {company.clients}/ — a string with one reserved value, not a closed set"
+   ],
+   "outputs": [
+    "brochure-config (yaml)",
+    "brochure-pdf (pdf)",
+    "layout (yaml)",
+    "{scope.marketing.brochures}/{brochure-name}/brochure_config.yaml",
+    "{scope.marketing.brochures}/{brochure-name}/layout.yaml",
+    "{scope.marketing.brochures}/{brochure-name}/output/pdf/brochure_complete.pdf"
+   ],
+   "prompts": [
+    "Generate a corporate brochure for our consulting firm",
+    "Build a 16-page brochure from our YAML config",
+    "Convert the brochure SVGs to PDF format",
+    "Preview page 5 of the brochure layout"
+   ]
+  },
+  {
+   "skillName": "browser-use-cli",
+   "catLabel": "productivity",
+   "area": "foundational",
+   "desc": "Browses the web using logged-in Windows Chrome via MCP server.",
+   "summary": "Control your existing Windows Chrome browser (with all your logins, cookies, and sessions) directly from Claude Code via MCP. Claude is the brain — no extra LLM or API key needed.",
+   "difficulty": "advanced",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[mcp]",
+   "roles": "[]",
+   "inputs": [
+    "url — URL of the authenticated page to browse or extract from"
+   ],
+   "outputs": [
+    "browser-use-cli (markdown)",
+    "prefer a permanent directory)"
+   ],
+   "prompts": [
+    "Open GitHub and check my pull request notifications",
+    "Fill out this web form on our internal dashboard",
+    "Extract data from our analytics dashboard in Chrome",
+    "Take a screenshot of our live production website"
+   ]
+  },
+  {
    "skillName": "buyback-rate",
    "catLabel": "productivity",
    "area": "foundational",
@@ -11395,6 +12704,30 @@
     "Save this idea about improving our onboarding flow",
     "Classify this input and create the right Obsidian notes",
     "Brain dump: call Nidhi about the pilot, should I hire a VA, idea for a workshop format"
+   ]
+  },
+  {
+   "skillName": "context-budget",
+   "catLabel": "utilities",
+   "area": "foundational",
+   "desc": "Measures estimated context cost across the vault's bootstrap governance files and first-level skill definitions.",
+   "summary": "Measure the approximate prompt cost of the vault's loaded governance and skill surfaces without editing or disabling anything.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[]",
+   "inputs": [
+    "vault — Vault root containing the bootstrap files and {skills.root} directory."
+   ],
+   "outputs": [
+    "context-budget-report (markdown)",
+    "{me.inbox}/OPS-{YYYY-MM-DD}-context_budget.md"
+   ],
+   "prompts": [
+    "Scan this vault's context budget and rank the largest always-loaded surfaces.",
+    "Measure which skill descriptions consume the most estimated prompt tokens.",
+    "Produce a read-only context-bloat report without disabling anything."
    ]
   },
   {
@@ -12503,6 +13836,51 @@
    ]
   },
   {
+   "skillName": "marketplace-seller",
+   "catLabel": "productivity",
+   "area": "foundational",
+   "desc": "Sells the owner's unused items on Facebook Marketplace: drafts a listing (title, price, description, category, condition, photos) from an item note and its photos,…",
+   "summary": "Turns an item note plus photos into a Facebook Marketplace listing, and answers buyers, with the owner approving every listing and every reply before the browser step runs. Both steps are publishing under the vault's stop-and-ask rule, so nothing is posted or sent unattended.",
+   "difficulty": "advanced",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[install]",
+   "roles": "[]",
+   "inputs": [
+    "item — Item slug, the folder name under the item folder",
+    "item-note — The owner's item note (frontmatter facts, Description and Notes for replies sections)",
+    "item — Item slug whose listing.json is posted",
+    "listing-record — listing.json written by the draft-listing route",
+    "owner-answer — The owner's verbatim answer to the preview; only yes approves",
+    "item — Item slug the conversation is about",
+    "thread-url — https facebook.com or messenger.com URL of the conversation, given by the owner",
+    "buyer-message — The buyer message being answered, pasted by the owner or read with the read command",
+    "owner-answer — The owner's verbatim answer to the preview; only yes approves; absent for a draft-only request",
+    "record — The listing.json or reply record left posting, sending, or posted with a failed note update",
+    "outcome — What the owner sees on Facebook (posted | not-posted | sent | not-sent)",
+    "item — Item slug",
+    "status — What happened to the item (sold | withdrawn | for-sale)",
+    "request — The selling request that cannot proceed"
+   ],
+   "outputs": [
+    "Item note status set to listed, with listed_at",
+    "Item note with the new status and sold_at or withdrawn_at",
+    "Listing content, state draft, no approval",
+    "Listing state posted or draft (approval voided); a reply record resolves in place under replies/",
+    "Reply text, approval and state draft, approved, sending, sent or superseded",
+    "State posted, final URL and event history",
+    "The missing input or the guard that stopped the run, and what the owner does next",
+    "{me.marketplace}/{item}/listing.json",
+    "{me.marketplace}/{item}/replies/{stamp}-{buyer}.json",
+    "{me.marketplace}/{item}/{item}.md"
+   ],
+   "prompts": [
+    "Sell my oak side table on Marketplace, the photos are in the item folder",
+    "Draft a Marketplace listing for the bike, asking 120",
+    "A buyer asked if 25 is OK for the table, answer them"
+   ]
+  },
+  {
    "skillName": "mcp-add",
    "catLabel": "utilities",
    "area": "foundational",
@@ -12564,6 +13942,38 @@
     "List available tools on this MCP server",
     "Call a Zapier action through the MCP client",
     "Use the sequential thinking MCP server for analysis"
+   ]
+  },
+  {
+   "skillName": "md-table-query",
+   "catLabel": "obsidian",
+   "area": "foundational",
+   "desc": "Queries Markdown tables in place as records, with optional DuckDB SQL joins across notes, keeping the .md file as the source of truth.",
+   "summary": "Keep straight records — lists that would otherwise be CSV — as ordinary Markdown tables in a note. They render in Obsidian, diff cleanly and stay hand-editable. This skill reads them back as rows and runs SQL over them. It never writes to the source note: CSV files and the DuckDB database exist only for the length of one command.",
+   "difficulty": "advanced",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[install]",
+   "roles": "[]",
+   "inputs": [
+    "notes — One or more note paths or quoted globs",
+    "source (Read a table as records) — PATH[#table], where PATH may be a quoted glob",
+    "format — md (default), json, ndjson, csv or tsv",
+    "query — DuckDB SQL over the source aliases",
+    "sources — One or more PATH[#table][=alias]"
+   ],
+   "outputs": [
+    "query-result (markdown)",
+    "records (markdown)",
+    "stdout",
+    "table-list (text)"
+   ],
+   "prompts": [
+    "Query this markdown table in my clients note and show it as CSV",
+    "Join the invoices tables with the clients table and sum the amount per client",
+    "Sum the day_rate column of the Active clients table",
+    "Turn the table in this note into JSON records",
+    "Which tables are in DATAMODEL.md, and what are they called?"
    ]
   },
   {
@@ -14352,6 +15762,48 @@
    ]
   },
   {
+   "skillName": "voice-of-you",
+   "catLabel": "productivity",
+   "area": "foundational",
+   "desc": "Drafts the owner's answer to a question someone would otherwise have to ask the owner, in the owner's voice, using only what the owner has already recorded in the vault,…",
+   "summary": "Answer the questions people bring to the owner the way the owner would, from what the owner has already said, and send everything else back to the owner exactly once.",
+   "difficulty": "beginner",
+   "inputType": "conversation",
+   "outputType": "document",
+   "requires": "[none]",
+   "roles": "[CEO / Founder]",
+   "inputs": [
+    "question — The question as it was asked, verbatim",
+    "asker — Who asked: a role or a name as the owner would say it. Sets the register, never the facts.",
+    "approved-answers — Answers the owner has approved before — searched first and quoted ahead of anything else.",
+    "owner-profile — Who the owner is and what they do.",
+    "constitution — The owner's values and trade-offs, for questions of judgement.",
+    "company-profile — Company profile, offerings, ICP, positioning and the founder voice notes.",
+    "decisions — Closed decisions (`status: decided` only).",
+    "question — The question the answer settles",
+    "answer — The owner's answer, in the owner's words. Never a draft the owner has not confirmed.",
+    "review-months — Months until the answer is due for review; default 6",
+    "scope — Which list to show; default all (all | open | stale)"
+   ],
+   "outputs": [
+    "Questions the record does not answer, one table row each, appended on escalate.",
+    "console",
+    "review-list (text)",
+    "the owner sends it, edits it, or discards it",
+    "the owner sends it, edits it, or discards it` — draft-answer (markdown)",
+    "type: reference, status: approved, answered and review_by dates, the question as the title.",
+    "{me.profile-root}/voice-of-you/answers/{slug}.md",
+    "{me.profile-root}/voice-of-you/open-questions.md"
+   ],
+   "prompts": [
+    "A partner asks whether they can resell at their own price — what would I say?",
+    "Draft my reply to this question from the GBL team",
+    "Has anyone asked about refunds before?",
+    "What questions are waiting on me?",
+    "Record my answer: we don't take clients in Brazil yet"
+   ]
+  },
+  {
    "skillName": "weekly-review",
    "catLabel": "productivity",
    "area": "foundational",
@@ -15850,6 +17302,94 @@
    "filterGroup": "strategy",
    "area": "strategy",
    "body": "Honest PMF assessment with scored dimensions, identified weaknesses, and concrete next actions\n\n\nThis is an automated business workflow inside ThirdBrain BOB — the Business Operating Brain."
+  },
+  {
+   "slug": "pb-batch-short-form-video-run",
+   "skillName": "pb-batch-short-form-video-run",
+   "youtubeId": "6eZI-TtlSwc",
+   "published": "2026-11-13",
+   "privacy": "public",
+   "title": "One long video could be twenty short ones.",
+   "thumbnail": "https://img.youtube.com/vi/6eZI-TtlSwc/maxresdefault.jpg",
+   "subtitle": "Captioned clips, reviewed as a set, queued",
+   "inputs": [
+    {
+     "label": "Source video path",
+     "icon": "📁"
+    },
+    {
+     "label": "Target clip count",
+     "icon": "🎯"
+    },
+    {
+     "label": "Platforms and scheduling window",
+     "icon": "📱"
+    }
+   ],
+   "outputs": [
+    {
+     "label": "Captioned vertical clips",
+     "icon": "🏭"
+    },
+    {
+     "label": "Kill list with reasons",
+     "icon": "📋"
+    },
+    {
+     "label": "Queued posts, one per clip",
+     "icon": "📱"
+    }
+   ],
+   "steps": [
+    {
+     "label": "vault-preflight → check the context",
+     "actor": "agent"
+    },
+    {
+     "label": "social-notes → word-level transcript",
+     "actor": "agent"
+    },
+    {
+     "label": "content-repurposer → captioned vertical clips",
+     "actor": "agent"
+    },
+    {
+     "label": "content-scorer → score each clip's opening",
+     "actor": "agent"
+    },
+    {
+     "label": "Review the set, cut the weak third",
+     "actor": "human"
+    },
+    {
+     "label": "social-content → one caption per clip",
+     "actor": "agent"
+    },
+    {
+     "label": "blotato-publisher → queue the clips",
+     "actor": "agent"
+    },
+    {
+     "label": "Approve the queue before it goes live",
+     "actor": "human"
+    }
+   ],
+   "trigger": "\"One long video needs to become a batch of short vertical clips\"",
+   "timeSavings": "Typical run: 60–90 min for a batch of 10–20",
+   "compounding": "Each run refines templates and context — 6 automated steps improve with accumulated data",
+   "frequency": "Per trigger event",
+   "hook": "One long video could be twenty short ones.\nMost batches die in review, one clip at a time.",
+   "outcome": "Captioned vertical clips, reviewed once as a set, the weak third cut, the rest queued.",
+   "benefits": [
+    "One review for the whole set",
+    "Weakest clips scored first",
+    "Nothing goes live without approval"
+   ],
+   "cta": "Turn one long video into a batch of shorts",
+   "category": "",
+   "filterGroup": "strategy",
+   "area": "foundational",
+   "body": "One long video could be twenty short ones.\n\nCaptioned vertical clips, reviewed once as a set, the weak third cut, the rest queued.\n\n\nThis is an automated business workflow inside ThirdBrain BOB — the Business Operating Brain."
   },
   {
    "slug": "pb-blog-creation-quality-loop",
@@ -17682,6 +19222,110 @@
    "filterGroup": "strategy",
    "area": "marketing",
    "body": "Every morning, the same question.\n\nEvery morning: a trending angle, a script, a hook and thumbnail concepts, ready to record.\n\n\nThis is an automated business workflow inside ThirdBrain BOB — the Business Operating Brain."
+  },
+  {
+   "slug": "pb-deck-pipeline-with-critic",
+   "skillName": "pb-deck-pipeline-with-critic",
+   "youtubeId": "9GZQnaxoqoQ",
+   "published": "2026-11-27",
+   "privacy": "public",
+   "title": "The deck looked fine to the team that built it.",
+   "thumbnail": "https://img.youtube.com/vi/9GZQnaxoqoQ/maxresdefault.jpg",
+   "subtitle": "A board-ready deck, graded before anyone sees it",
+   "inputs": [
+    {
+     "label": "Governing thought and ask",
+     "icon": "🎯"
+    },
+    {
+     "label": "Audience and what they weigh",
+     "icon": "👥"
+    },
+    {
+     "label": "Evidence with its sources",
+     "icon": "📊"
+    },
+    {
+     "label": "Format: pptx or PDF",
+     "icon": "📄"
+    }
+   ],
+   "outputs": [
+    {
+     "label": "Ghost deck of action titles",
+     "icon": "📝"
+    },
+    {
+     "label": "Built deck: .pptx or HTML + PDF",
+     "icon": "📊"
+    },
+    {
+     "label": "Critic validation reports",
+     "icon": "✅"
+    },
+    {
+     "label": "Fixer change log",
+     "icon": "📋"
+    },
+    {
+     "label": "Owner approvals in the TaskNote",
+     "icon": "✍️"
+    }
+   ],
+   "steps": [
+    {
+     "label": "strategic-storytelling → ghost deck of action titles",
+     "actor": "agent"
+    },
+    {
+     "label": "Approve the storyline and the proof gaps",
+     "actor": "human"
+    },
+    {
+     "label": "pptx-tools → build the .pptx deck",
+     "actor": "agent"
+    },
+    {
+     "label": "showcase-deck → build the HTML deck and PDF",
+     "actor": "agent"
+    },
+    {
+     "label": "qms-quality → fresh-context critic grades the deck",
+     "actor": "agent"
+    },
+    {
+     "label": "pptx-tools → apply the critic's top 3 fixes",
+     "actor": "agent"
+    },
+    {
+     "label": "showcase-deck → apply the top 3 fixes, rebuild",
+     "actor": "agent"
+    },
+    {
+     "label": "qms-quality → critic re-run, at most 2 fix loops",
+     "actor": "agent"
+    },
+    {
+     "label": "Approve the final deck before it is sent",
+     "actor": "human"
+    }
+   ],
+   "trigger": "\"A deck must go to a board, investor or client audience and hold up under review\"",
+   "timeSavings": "Typical run: 2-4 hours, 1-2 sessions",
+   "compounding": "Each critic report sharpens the next storyline and the deck templates",
+   "frequency": "Per deck for a senior audience",
+   "hook": "The deck looked fine to the team that built it.\nThe board found the gaps in five minutes.",
+   "outcome": "Action titles you approved, graded by a fresh critic, top fixes applied",
+   "benefits": [
+    "The storyline is approved before any slide is built",
+    "A fresh-context critic grades what the deck says",
+    "Nothing goes out without your sign-off"
+   ],
+   "cta": "Run your next deck through the critic",
+   "category": "",
+   "filterGroup": "strategy",
+   "area": "foundational",
+   "body": "The deck looked fine to the team that built it.\n\nAction titles you approved, graded by a fresh critic, top fixes applied\n\n\nThis is an automated business workflow inside ThirdBrain BOB — the Business Operating Brain."
   },
   {
    "slug": "pb-delivery-efficiency",
@@ -19562,6 +21206,150 @@
    "filterGroup": "strategy",
    "area": "sales",
    "body": "A lead came in.\n\nOne lead carried from qualification through proposal and delivery to a paid invoice.\n\n\nThis is an automated business workflow inside ThirdBrain BOB — the Business Operating Brain."
+  },
+  {
+   "slug": "pb-leadership-operating-system-kickoff",
+   "skillName": "pb-leadership-operating-system-kickoff",
+   "youtubeId": "sjp59c9E9SI",
+   "published": "2026-11-16",
+   "privacy": "public",
+   "title": "Leadership Operating System Kickoff — seats, scorecard, vision, first Rocks",
+   "thumbnail": "https://img.youtube.com/vi/sjp59c9E9SI/maxresdefault.jpg",
+   "subtitle": "Three founding sessions for one operating system",
+   "inputs": [
+    {
+     "label": "Company and leadership team",
+     "icon": "👥"
+    },
+    {
+     "label": "Three session dates",
+     "icon": "📅"
+    },
+    {
+     "label": "Quarter for the first Rocks",
+     "icon": "🎯"
+    },
+    {
+     "label": "Company or client run",
+     "icon": "🏢"
+    }
+   ],
+   "outputs": [
+    {
+     "label": "Seat Chart.md",
+     "icon": "👥"
+    },
+    {
+     "label": "Weekly Scorecard.md",
+     "icon": "📊"
+    },
+    {
+     "label": "Long-Range Vision.md",
+     "icon": "🗺️"
+    },
+    {
+     "label": "Annual OKRs.md",
+     "icon": "📋"
+    },
+    {
+     "label": "Quarter Rocks.md",
+     "icon": "🎯"
+    },
+    {
+     "label": "Issues List.md",
+     "icon": "⚠️"
+    }
+   ],
+   "steps": [
+    {
+     "label": "vault-preflight → check readiness",
+     "actor": "agent"
+    },
+    {
+     "label": "business-baseline → starting picture",
+     "actor": "agent"
+    },
+    {
+     "label": "workshop-designer → foundation day",
+     "actor": "agent"
+    },
+    {
+     "label": "culture-craft → candidate values",
+     "actor": "agent"
+    },
+    {
+     "label": "seat-chart → draft the seats",
+     "actor": "agent"
+    },
+    {
+     "label": "kpi-dashboard-design → weekly scorecard",
+     "actor": "agent"
+    },
+    {
+     "label": "weekly-review → weekly meeting set-up",
+     "actor": "agent"
+    },
+    {
+     "label": "Foundation-day review",
+     "actor": "human"
+    },
+    {
+     "label": "workshop-designer → vision session 1",
+     "actor": "agent"
+    },
+    {
+     "label": "culture-craft → final core values",
+     "actor": "agent"
+    },
+    {
+     "label": "strategy-frameworks → identity",
+     "actor": "agent"
+    },
+    {
+     "label": "Vision session 1 review",
+     "actor": "human"
+    },
+    {
+     "label": "workshop-designer → vision session 2",
+     "actor": "agent"
+    },
+    {
+     "label": "strategy-frameworks → horizons",
+     "actor": "agent"
+    },
+    {
+     "label": "okr-frameworks → annual objectives",
+     "actor": "agent"
+    },
+    {
+     "label": "Quarterly Replan → first Rocks",
+     "actor": "agent"
+    },
+    {
+     "label": "owner-priority-system → issues list",
+     "actor": "agent"
+    },
+    {
+     "label": "seat-chart → audit against goals",
+     "actor": "agent"
+    },
+    {
+     "label": "Vision session 2 review",
+     "actor": "human"
+    }
+   ],
+   "trigger": "\"Kick off our leadership operating system\"",
+   "timeSavings": "3 sessions over ~60 days, 1-2 hrs agent prep per session",
+   "compounding": "Seats, scorecard and vision feed every weekly meeting and quarterly replan",
+   "frequency": "Once per leadership team, then the weekly and quarterly cadence",
+   "hook": "Everyone on the team works hard.\nNobody agrees on where the business is going.",
+   "outcome": "",
+   "benefits": [],
+   "cta": "",
+   "category": "",
+   "filterGroup": "strategy",
+   "area": "foundational",
+   "body": "Everyone on the team works hard. Nobody agrees on where the business is going.\n\nThree founding sessions put a leadership team on one operating system. The foundation day drafts the seat chart, the weekly scorecard and the weekly leadership meeting. Vision session 1 sets core values, purpose, niche and the 10-year target. Vision session 2 sets the 3-year picture, the 1-year goals, the first quarter's Rocks and the issues list. 19 steps, with a leadership review closing each session.\n\n\nThis is an automated business workflow inside ThirdBrain BOB — the Business Operating Brain."
   },
   {
    "slug": "pb-margin-improvement",
