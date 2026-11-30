@@ -20,20 +20,20 @@ Each pack ZIP is self-contained: it carries the skills its members depend on, so
 ## Core Pack
 
 <!-- BEGIN GENERATED: STARTER SET -->
-The **Core Pack** (`pack-core`, 202 skills, `pricing-tier: starter`) holds the general skills. The full vault installs them; the minimal starter vault does not, and reaches them through this pack or the skills MCP server. It covers:
+The **Core Pack** (`pack-core`, 212 skills, `pricing-tier: starter`) holds the general skills. The full vault installs them; the minimal starter vault does not, and reaches them through this pack or the skills MCP server. It covers:
 
 | Category | Skills |
 |----------|--------|
-| utilities | 29 |
-| product-management | 28 |
-| documents | 21 |
-| obsidian | 21 |
-| productivity | 20 |
+| utilities | 30 |
+| product-management | 29 |
+| productivity | 23 |
+| documents | 22 |
+| obsidian | 22 |
 | sales | 19 |
-| content | 11 |
-| human-resources | 10 |
+| content | 12 |
+| human-resources | 11 |
 | diagramming | 9 |
-| research | 7 |
+| research | 8 |
 | operations | 5 |
 | qms | 4 |
 | business | 3 |
@@ -61,9 +61,10 @@ on.
 
 Business operations, reporting and advisory skills, plus executive coaching and owner productivity
 
-`pack-business` — 31 skills
+`pack-business` — 37 skills
 
 - `ai-budget-review`
+- `ai-implementation-readiness`
 - `ai-session-ledger`
 - `ai-transformation`
 - `ai-work-audit`
@@ -71,6 +72,8 @@ Business operations, reporting and advisory skills, plus executive coaching and 
 - `ask-zeus`
 - `bob-ai-audit`
 - `business-baseline`
+- `business-case-builder`
+- `business-data-analysis`
 - `business-pulse`
 - `business-reporting`
 - `buyback-rate`
@@ -83,6 +86,8 @@ Business operations, reporting and advisory skills, plus executive coaching and 
 - `drafting-data-privacy-docs`
 - `executive-advisory`
 - `idea-validator`
+- `legal-risk-triage`
+- `market-calendar`
 - `operating-dashboard`
 - `order-to-pay`
 - `owner-priority-system`
@@ -94,6 +99,7 @@ Business operations, reporting and advisory skills, plus executive coaching and 
 - `survey-feedback-pipeline`
 - `testimonial-collector`
 - `time-tracking-reporter`
+- `workshop-designer`
 
 Bundled runtime dependencies (13): `bob-workspace-compose`, `branded-pdf`, `coa-account`, `context-pack`, `fetch-google-sheet`, `journal-entry-poster`, `json-canvas`, `model-cost-benchmark`, `pdf-report`, `personal-backlog`, `tasknotes`, `user-feedback-system`, `vault-preflight`
 <!-- END GENERATED: PACK pack-business -->
@@ -132,16 +138,21 @@ Bundled runtime dependencies (3): `context-pack`, `personal-backlog`, `tasknotes
 
 HR, finance, compliance, accounts review and enterprise operations skills
 
-`pack-enterprise` — 37 skills
+`pack-enterprise` — 46 skills
 
 - `ar-followup`
 - `audit-findings-tracker`
 - `bank-reconciliation`
 - `be-accounts-review`
+- `beancount`
+- `capital-allocation-advisor`
 - `coa-account`
 - `collections-escalation`
+- `compensation-benchmarking`
 - `ct-return-preparer`
+- `debt-and-covenant-monitor`
 - `ecl-calculator`
+- `employee-engagement-survey`
 - `employee-onboarding`
 - `employment-contract-templates`
 - `eu-accounts-review`
@@ -150,6 +161,7 @@ HR, finance, compliance, accounts review and enterprise operations skills
 - `financial-statement-generator`
 - `fixed-asset-register`
 - `food-label-compliance`
+- `fpa-budget-and-forecast`
 - `fs-notes-generator`
 - `fx-revaluation`
 - `gratuity-calculator`
@@ -166,10 +178,13 @@ HR, finance, compliance, accounts review and enterprise operations skills
 - `prepare-application`
 - `revenue-recognition-tracker`
 - `review-job`
+- `seat-chart`
 - `skill-gap-learning-path`
 - `tax-season-organizer`
+- `thirteen-week-cash-forecast`
 - `trial-balance-generator`
 - `vat-return-preparer`
+- `working-capital-optimizer`
 - `wps-sif-generator`
 
 Bundled runtime dependencies (9): `branded-pdf`, `context-pack`, `corporate-pdf`, `journal-entry-poster`, `pdf-report`, `performance-framework`, `performance-review`, `personal-backlog`, `tasknotes`
@@ -187,7 +202,7 @@ Bundled runtime dependencies (9): `branded-pdf`, `context-pack`, `corporate-pdf`
 
 Full marketing toolkit — strategy, content, SEO audits, ads, analytics, conversion, plus advanced SEO publishing and automation
 
-`pack-marketing` — 60 skills
+`pack-marketing` — 65 skills
 
 - `ab-test-setup`
 - `ad-creative`
@@ -196,6 +211,7 @@ Full marketing toolkit — strategy, content, SEO audits, ads, analytics, conver
 - `app-store-optimization`
 - `blotato`
 - `blotato-publisher`
+- `channel-metrics-sync`
 - `cold-outreach`
 - `commentary-video`
 - `competitor-alternatives`
@@ -220,9 +236,11 @@ Full marketing toolkit — strategy, content, SEO audits, ads, analytics, conver
 - `launch-execution`
 - `launch-strategy`
 - `lead-magnet-generator`
+- `link-building`
 - `local-outreach`
 - `market-sizing-analysis`
 - `marketing-ideas`
+- `marketing-loops`
 - `marketing-psychology`
 - `marketing-report`
 - `messaging-coherence`
@@ -238,7 +256,9 @@ Full marketing toolkit — strategy, content, SEO audits, ads, analytics, conver
 - `product-page-audit`
 - `profile-cms`
 - `programmatic-seo`
+- `public-relations`
 - `referral-program`
+- `reverse-engineer-marketing`
 - `schema-markup`
 - `seo-audit`
 - `seo-content-machine`
@@ -250,7 +270,7 @@ Full marketing toolkit — strategy, content, SEO audits, ads, analytics, conver
 - `wordpress-publisher`
 - `wordpress-theme-builder`
 
-Bundled runtime dependencies (10): `brand-system`, `branded-pdf`, `context-pack`, `corporate-pdf`, `linkedin-engager-leads`, `pdf-report`, `personal-backlog`, `social-notes`, `social-publisher`, `tasknotes`
+Bundled runtime dependencies (15): `brand-system`, `branded-pdf`, `context-pack`, `corporate-pdf`, `google-workspace`, `linkedin-engager-leads`, `linkedin-mcp`, `pdf-report`, `personal-backlog`, `playwright-cli`, `review-job`, `social-notes`, `social-publisher`, `tasknotes`, `vault-validator`
 <!-- END GENERATED: PACK pack-marketing -->
 
 **Tips & gotchas**
@@ -290,14 +310,16 @@ Bundled runtime dependencies (4): `context-pack`, `personal-backlog`, `social-no
 
 Manufacturing, supply chain, procurement, and logistics
 
-`pack-operations` — 12 skills
+`pack-operations` — 14 skills
 
+- `activity-log-monitor`
 - `bill-of-materials`
 - `delivery-confirmation`
 - `demand-forecasting`
 - `demand-signal-analysis`
 - `erp-reference`
 - `integration-reference`
+- `knowledge-base-articles`
 - `order-management`
 - `packaging-logistics`
 - `production-planning`
@@ -305,7 +327,7 @@ Manufacturing, supply chain, procurement, and logistics
 - `quality-control`
 - `strategic-sourcing`
 
-Bundled runtime dependencies (3): `context-pack`, `personal-backlog`, `tasknotes`
+Bundled runtime dependencies (4): `context-pack`, `google-workspace`, `personal-backlog`, `tasknotes`
 <!-- END GENERATED: PACK pack-operations -->
 
 **Tips & gotchas**
@@ -373,7 +395,7 @@ Bundled runtime dependencies (3): `context-pack`, `personal-backlog`, `tasknotes
 
 Pipeline management, prospect research, qualification, and outbound
 
-`pack-sales` — 16 skills
+`pack-sales` — 19 skills
 
 - `client-ascension`
 - `consultative-selling`
@@ -381,9 +403,12 @@ Pipeline management, prospect research, qualification, and outbound
 - `demo-script`
 - `guarantee-designer`
 - `lead-qualifier`
+- `list-quality-scorecard`
 - `money-model-builder`
 - `objection-playbook`
 - `offer-builder`
+- `outbound-paid-stack`
+- `partner-operations`
 - `prospect-audit`
 - `sales-closer`
 - `sales-enablement`
@@ -407,18 +432,18 @@ Bundled runtime dependencies (6): `branded-pdf`, `context-pack`, `linkedin-engag
 <!-- BEGIN GENERATED: QUICK REFERENCE -->
 | Pack | Skills | Bundled | Skills in ZIP |
 |------|--------|---------|---------------|
-| Business Pack | 31 | 13 | 44 |
+| Business Pack | 37 | 13 | 50 |
 | Engineering Pack | 6 | 3 | 9 |
-| Enterprise Pack | 37 | 9 | 46 |
-| Marketing Pack | 60 | 10 | 70 |
+| Enterprise Pack | 46 | 9 | 55 |
+| Marketing Pack | 65 | 15 | 80 |
 | Media Pack | 9 | 4 | 13 |
-| Operations Pack | 12 | 3 | 15 |
+| Operations Pack | 14 | 4 | 18 |
 | PMBOK Pack | 14 | 3 | 17 |
 | Process Pack | 8 | 3 | 11 |
-| Sales Pack | 16 | 6 | 22 |
-| **Total department skills** | **193** | | |
+| Sales Pack | 19 | 6 | 25 |
+| **Total department skills** | **218** | | |
 
-Combined with the 202-skill Core Pack, the full library contains **395 skills**.
+Combined with the 212-skill Core Pack, the full library contains **430 skills**.
 <!-- END GENERATED: QUICK REFERENCE -->
 
 ---

@@ -1,3 +1,12 @@
+---
+type: bootstrap
+title: Third-Party Licenses & Attributions
+bootstrap_scope: conditional
+generated: true
+generator: uv run {skills.root}/vault-release/scripts/generate_third_party_notices.py --write
+summary: Upstream sources and licenses of third-party-derived skills; read before reusing or releasing them
+---
+
 # Third-Party Licenses & Attributions
 
 ThirdBrain BOB is a **composite work**. BRNCX's original contributions — the folder structure, data model, BRNCX-authored skills, value chains, playbooks, and QMS — are **proprietary**. The skills listed below are **derived from or adapted from third-party sources** and are redistributed under their respective upstream licenses, with the original copyright and license notices preserved. **Verify each upstream repository's `LICENSE` for the governing terms** (most are MIT; confirm per source).
@@ -6,9 +15,9 @@ ThirdBrain BOB is a **composite work**. BRNCX's original contributions — the f
 
 ## Summary
 
-- Owner-authored (proprietary, not listed): **292** skills
-- Third-party-derived (attributed below): **115** skills across **26** upstream sources
-- Inspired-by references (not code forks): **2**
+- Owner-authored (proprietary, not listed): **309** skills
+- Third-party-derived (attributed below): **125** skills across **28** upstream sources
+- Inspired-by and partial adaptations (not whole-skill forks): **26**
 
 ## Forked / adapted skills — by upstream source
 
@@ -109,12 +118,12 @@ Source: https://github.com/coleam00/second-brain-skills — license: **see upstr
 
 ### coreyhaines31/marketingskills
 
-Source: https://github.com/coreyhaines31/marketingskills — license: **see upstream repository `LICENSE`**
+Source: https://github.com/coreyhaines31/marketingskills — license: **MIT (upstream © 2025 Corey Haines)**
 
 | Skill | Upstream commit |
 |-------|-----------------|
 | ab-test-setup | `88c79f6528a9` |
-| ad-creative | `88c79f6528a9` |
+| ad-creative | `5b2b400eec1e` |
 | analytics-tracking | `88c79f6528a9` |
 | competitor-alternatives | `88c79f6528a9` |
 | content-strategy | `88c79f6528a9` |
@@ -123,18 +132,21 @@ Source: https://github.com/coreyhaines31/marketingskills — license: **see upst
 | cro | `88c79f6528a9` |
 | email-sequence | `88c79f6528a9` |
 | free-tool-strategy | `88c79f6528a9` |
-| integration-reference | `88c79f6528a9` |
+| integration-reference | `5b2b400eec1e` |
 | launch-strategy | `88c79f6528a9` |
-| marketing-ideas | `88c79f6528a9` |
+| link-building | `5b2b400eec1e` |
+| marketing-ideas | `5b2b400eec1e` |
+| marketing-loops | `5b2b400eec1e` |
 | marketing-psychology | `88c79f6528a9` |
 | paid-ads | `88c79f6528a9` |
 | pricing-strategy | `88c79f6528a9` |
 | product-marketing-context | `88c79f6528a9` |
 | programmatic-seo | `88c79f6528a9` |
+| public-relations | `5b2b400eec1e` |
 | referral-program | `88c79f6528a9` |
-| reverse-engineer-marketing | `88c79f6528a9` |
+| reverse-engineer-marketing | `5b2b400eec1e` |
 | schema-markup | `88c79f6528a9` |
-| social-content | `88c79f6528a9` |
+| social-content | `5b2b400eec1e` |
 
 ### ctala/skool-api-docs
 
@@ -202,6 +214,18 @@ Source: https://github.com/openai/skills — license: **see upstream repository 
 | Skill | Upstream commit |
 |-------|-----------------|
 | notion-workflows | `49f948faa925` |
+
+### oria.one/cfo-guide-to-claude
+
+Source: https://www.oria.one/resources/cfo-guide-to-claude — license: **see upstream repository `LICENSE`**
+
+| Skill | Upstream commit |
+|-------|-----------------|
+| capital-allocation-advisor | `n/a` |
+| debt-and-covenant-monitor | `n/a` |
+| fpa-budget-and-forecast | `n/a` |
+| thirteen-week-cash-forecast | `n/a` |
+| working-capital-optimizer | `n/a` |
 
 ### ouachitalabs/skills
 
@@ -279,6 +303,15 @@ Source: https://github.com/smith-horn/skillsmith — license: **Complete terms i
 |-------|-----------------|
 | skillsmith | `n/a` |
 
+### sruthir28/enterprise-ai-skills
+
+Source: https://github.com/sruthir28/enterprise-ai-skills — license: **see upstream repository `LICENSE`**
+
+| Skill | Upstream commit |
+|-------|-----------------|
+| problem-structuring | `ae8fe60a765c` |
+| workshop-designer | `ae8fe60a765c` |
+
 ### takechanman1228/claude-persona
 
 Source: https://github.com/takechanman1228/claude-persona — license: **MIT**
@@ -309,9 +342,33 @@ Source: https://github.com/zubair-trabzada/geo-seo-claude — license: **see ups
 | seo-audit | `989cae01e8eb` |
 | website-audit | `989cae01e8eb` |
 
-## Inspired-by (referenced conventions, not code forks)
+## Inspired-by and partial adaptations (a method or single file, not a whole-skill fork)
 
 | Skill | Inspired by |
 |-------|-------------|
+| business-case-builder | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| business-data-analysis | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| compensation-benchmarking | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| culture-craft | bradfeld/ceos @ bdd5f01 (MIT; method: sequenced trust-exercise programme from the ceos-trust skill, adapted with generic names) |
+| employee-engagement-survey | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| exec-comms | sruthir28/enterprise-ai-skills @ ae8fe60 (MIT; top-down-memo method: Pyramid answer-first mode) |
+| executive-advisory | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| financial-decision-cadence | bradfeld/ceos @ bdd5f01 (MIT; method: the eight cash flow drivers assessment, review and history modes) |
+| knowledge-base-articles | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| leader-practice-check | bradfeld/ceos @ bdd5f01 (MIT; method: ten-practice leader self-assessment, 1-5 scale, below-3 flag, 120-day staleness, 360 gap of 2 or more) |
+| legal-risk-triage | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| market-calendar | bradfeld/ceos @ bdd5f01 (MIT; method: ceos-calendar rolling market calendar, event types and Rock cross-reference; adapted from the open-source CEOS project) |
+| meeting-intelligence | sruthir28/enterprise-ai-skills @ ae8fe60 (MIT; meeting-prep-kit method: outcome-driven prep packet) |
+| one-on-ones | bradfeld/ceos @ bdd5f01 (MIT; ceos-quarterly method: quarterly conversation agenda, 15-minute three-part check-in and coverage cadence; adapted from the open-source CEOS project and the EOS methodology, generic names, no scores) |
+| owner-priority-system | bradfeld/ceos @ bdd5f01 (MIT; method: Rocks set/track/score, IDS states on the issues list, fixed five-section weekly agenda) |
 | performance-framework | techwolf-ai/ai-first-toolkit people-management plugin (MIT; framework schema and operating principles, ideas and structure only), O*NET 31.0 Database by USDOL/ETA, used under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); descriptor names cited, modified by BRNCX; not approved or endorsed by USDOL/ETA; O*NET is a trademark of USDOL/ETA, Skills England apprenticeship standards ST0384 and ST0385 (structure only); contains public sector information licensed under the Open Government Licence v3.0 |
+| pptx-tools | sruthir28/enterprise-ai-skills @ ae8fe60 (MIT; mckinsey-charts code adapted in scripts/consulting_charts.py, notice preserved in file) |
 | premium-design | google-labs-code/design.md, Leonxlnx/taste-skill, pbakaus/impeccable |
+| product-manager-toolkit | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| qms-quality | sruthir28/enterprise-ai-skills @ ae8fe60 (MIT; mckinsey-critic method: deck-memo-review rubric), aaron-he-zhu/aaron-marketing-skills @ 79e0c69 (Apache-2.0; unknown/n.a. states, NEEDS_INPUT and the verified-veto rule) |
+| seat-chart | bradfeld/ceos @ bdd5f01 (MIT; ceos-accountability method: one owner per seat, view/update/audit modes, diff before write, audit checks; wording original, adapted from the open-source CEOS project and the EOS methodology) |
+| strategic-sourcing | w95/awesome-claude-corporate-skills @ 78dbc7c (MIT; Enrike) |
+| strategic-storytelling | sruthir28/enterprise-ai-skills @ ae8fe60 (MIT; storyline-builder method: ghost-deck action-title storylines), 18 Claude Skills for Consulting-Grade Slide Design, author unknown (no licence file, all rights reserved; method ideas only, re-expressed in new wording with new examples, no text copied: hedge-word cut and title rewrite mode, summary-to-section reconcile, optional confidence tag) |
+| strategy-frameworks | bradfeld/ceos @ bdd5f01 (MIT; method: long-range vision sections and vision-session split from ceos-vto, ceos-annual and the vision-building templates) |
+| visual-designer | 18 Claude Skills for Consulting-Grade Slide Design, author unknown (no licence file, all rights reserved; method ideas only, re-expressed in new wording with new examples, no text copied: exhibit choice and finishing, framework slides, icons, deck navigation, slide rescue) |
+| weekly-review | bradfeld/ceos @ bdd5f01 (MIT; method: Rock review in the weekly, fixed five-section weekly team meeting) |
