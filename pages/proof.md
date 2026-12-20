@@ -21,8 +21,6 @@ leaving the docs.
 [Explore active playbooks](#proof-inspector){ .md-button .md-button--primary }
 [Get 4-Page QA Dossier on Skool](https://www.skool.com/thirdbrain-tech-3102){ .md-button }
 
-<small>Need a clean link for sharing outside the docs? Open the [standalone Brand v2 view](../proof-gallery/).</small>
-
 </div>
 
 ![BOB, the ThirdBrain BOB mascot](images/bob-mascot.svg){ .bob-hero__mascot }
@@ -30,7 +28,7 @@ leaving the docs.
 </div>
 
 <div id="bob-proof-gallery" class="bob-pg">
-  <noscript>Enable JavaScript to inspect and filter the interactive Proof Gallery, or open the <a href="../proof-gallery/">standalone gallery page</a>.</noscript>
+  <noscript>Enable JavaScript to inspect and filter the interactive Proof Gallery, or get the printable 4-page QA Buyer Dossier PDF in the <a href="https://www.skool.com/thirdbrain-tech-3102">ThirdBrain Tech classroom on Skool</a>.</noscript>
 </div>
 
 <script src="../proof-gallery/playbooks-data.js"></script>

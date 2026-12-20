@@ -74,8 +74,7 @@ skills and playbooks that do the work.
 
     Interactive inspector for every active playbook, skill chain, human approval gate, and L3/L4 validation evidence.
 
-    [:octicons-arrow-right-24: Explore proof gallery](proof.md) ·
-    [Standalone view](proof-gallery/)
+    [:octicons-arrow-right-24: Explore proof gallery](proof.md)
 
 -   :material-lifebuoy:{ .lg } **Help**
 
