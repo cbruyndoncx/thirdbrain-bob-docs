@@ -47,8 +47,9 @@ becomes `/credits/`, linked from the footer. A Wiki page links to either with a 
     scripts/sync_proof_gallery.sh     # generate assets/proof-gallery/ from vault playbooks, build --strict, commit, push
     scripts/sync_proof_gallery.sh --no-push
 
-Optional argument: `[VAULT]` after the flag. Runs `build_proof_gallery.py --data-only` to refresh
-`assets/proof-gallery/playbooks-data.js` for the embedded `/proof/` page, keeping the companion
+Optional argument: `[VAULT]` after the flag. Runs `build_proof_gallery.py --release-tag latest --catalogue data/catalogue.json --data-only`
+to refresh `assets/proof-gallery/playbooks-data.js` for the embedded `/proof/` page, matching the
+same `thirdbrain-full` release tag and skill set as `/library/`, while keeping the companion
 4-page QA Buyer Dossier PDF on Skool only (never committed to GitHub Pages).
 
 ## Menu and branding

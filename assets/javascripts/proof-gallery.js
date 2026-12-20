@@ -23,15 +23,18 @@
   }
 
   const s = DATA.summary;
+  const relTag = DATA.release_tag && DATA.release_tag !== "live-vault" ? DATA.release_tag : "";
+  const relShort = relTag ? relTag.replace(/^thirdbrain-full-/, "") : "";
+  const relKicker = relTag ? `Release ${esc(relTag)} · ` : "";
   root.innerHTML = `
     <div class="bob-pg__kpis">
       <div class="bob-pg__kpi">
         <div class="bob-pg__kpi-val">${s.active_playbooks}</div>
-        <div class="bob-pg__kpi-lbl">Active playbooks parsed live</div>
+        <div class="bob-pg__kpi-lbl">${relShort ? `Shipped playbooks (${esc(relShort)})` : "Active playbooks parsed live"}</div>
       </div>
       <div class="bob-pg__kpi">
         <div class="bob-pg__kpi-val">${s.active_skills_catalogue}</div>
-        <div class="bob-pg__kpi-lbl">QMS-governed skills in catalogue</div>
+        <div class="bob-pg__kpi-lbl">${relShort ? `QMS-governed skills (${esc(relShort)})` : "QMS-governed skills in catalogue"}</div>
       </div>
       <div class="bob-pg__kpi">
         <div class="bob-pg__kpi-val">${s.total_human_gates}</div>
@@ -48,7 +51,7 @@
     </div>
 
     <div class="bob-pg__sec bob-pg__sec--first" id="proof-areas">
-      <div class="bob-pg__kicker">Capability Coverage &amp; Evidence Boundary · Generated ${esc(DATA.generated_on)}</div>
+      <div class="bob-pg__kicker">Capability Coverage &amp; Evidence Boundary · ${relKicker}Generated ${esc(DATA.generated_on)}</div>
       <h2 class="bob-pg__h2">Ten business areas, tested in isolated vaults</h2>
       <p class="bob-pg__sub">Click any business area to filter the Playbook Inspector below. Every maturity badge reflects automated and fictional integration tests — never unverified claims.</p>
       <div class="bob-pg__boundary">

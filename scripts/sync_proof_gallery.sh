@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate assets/proof-gallery/playbooks-data.js for the embedded /proof/ page
-# directly from the vault's active playbooks, QMS registry, and validation evidence.
+# Regenerate assets/proof-gallery/playbooks-data.js for the embedded /proof/ page,
+# pinned to the same thirdbrain-full release tag and skill set as data/catalogue.json.
 # Option B policy: the interactive gallery is public at /proof/; the 4-page QA Buyer
 # Dossier PDF stays on Skool only (--data-only emits only playbooks-data.js).
 # Usage: scripts/sync_proof_gallery.sh [--no-push] [VAULT]
@@ -18,7 +18,8 @@ fi
 if (( PUSH )); then git pull --ff-only --quiet; fi
 
 rm -rf assets/proof-gallery
-python3 "$GEN" --vault "$VAULT" --out-dir "$PWD/assets/proof-gallery" --data-only
+python3 "$GEN" --vault "$VAULT" --out-dir "$PWD/assets/proof-gallery" \
+  --release-tag latest --catalogue "$PWD/data/catalogue.json" --data-only
 
 # Guard Option B: never publish a PDF into the docs site
 if find assets/proof-gallery -name '*.pdf' | grep -q .; then

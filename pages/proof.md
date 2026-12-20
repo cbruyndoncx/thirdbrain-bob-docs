@@ -14,7 +14,7 @@ hide:
 
 # Governed Workflow Proof Gallery
 
-Every active ThirdBrain BOB playbook parsed live from the vault — inspect business areas, skill
+Every shipped ThirdBrain BOB playbook in the current release — inspect business areas, skill
 chains, required context, explicit `(HUMAN)` approval gates, and verified L3/L4 evidence without
 leaving the docs.
 
