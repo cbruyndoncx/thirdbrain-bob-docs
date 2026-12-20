@@ -17,6 +17,7 @@ skills and playbooks that do the work.
 
 [Start here](start_here.md){ .md-button .md-button--primary }
 [Browse the library](skills/index.md){ .md-button }
+[Proof gallery](proof.md){ .md-button }
 
 </div>
 
@@ -67,6 +68,15 @@ skills and playbooks that do the work.
     [:octicons-arrow-right-24: Skills](skills/index.md) ·
     [Workflows](workflows/index.md)
 
+-   :material-shield-check-outline:{ .lg } **Proof gallery**
+
+    ---
+
+    Interactive inspector for every active playbook, skill chain, human approval gate, and L3/L4 validation evidence.
+
+    [:octicons-arrow-right-24: Explore proof gallery](proof.md) ·
+    [Standalone view](proof-gallery/)
+
 -   :material-lifebuoy:{ .lg } **Help**
 
     ---
@@ -77,5 +87,5 @@ skills and playbooks that do the work.
 
 </div>
 
-The PDF editions of the User Manual and the Getting Started Guide are in the
-[ThirdBrain Tech classroom on Skool](https://www.skool.com/thirdbrain-tech-3102).
+The PDF editions of the User Manual, the Getting Started Guide, and the 4-page QA Buyer Dossier
+are in the [ThirdBrain Tech classroom on Skool](https://www.skool.com/thirdbrain-tech-3102).

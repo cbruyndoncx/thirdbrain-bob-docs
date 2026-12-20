@@ -103,6 +103,8 @@ nav:
 
   - Library: generated
 
+  - Proof: proof.md
+
   # Generated in the vault each release (SKILL-PACKS.md); one anchor per pack (#core, #sales, ...).
   - Skill packs: skill-packs.md
 
