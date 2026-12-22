@@ -18,6 +18,7 @@ Every shipped ThirdBrain BOB playbook in the current release — inspect busines
 chains, required context, explicit `(HUMAN)` approval gates, and verified L3/L4 evidence without
 leaving the docs.
 
+[Try the free self-audit](https://cbruyndoncx.github.io/thirdbrain-bob-docs/self-audit/){ .md-button }
 [Explore active playbooks](#proof-inspector){ .md-button .md-button--primary }
 [Get 4-Page QA Dossier on Skool](https://www.skool.com/thirdbrain-tech-3102){ .md-button }
 

@@ -17,6 +17,7 @@ skills and playbooks that do the work.
 
 [Start here](start_here.md){ .md-button .md-button--primary }
 [Browse the library](skills/index.md){ .md-button }
+[Try the free self-audit](https://cbruyndoncx.github.io/thirdbrain-bob-docs/self-audit/){ .md-button }
 [Proof gallery](proof.md){ .md-button }
 
 </div>
