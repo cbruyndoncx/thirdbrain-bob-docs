@@ -951,18 +951,23 @@ a:hover { color: var(--on-surface); }
    if(pb){
      out.unshift(["Get the playbook (Premium / VIP)",packs.playbooks[1]]);
      out.push(["Read the playbook guide",docs.playbooks[pb.id]]);
-     for(const id of ids)out.push(["Get the "+packs[id][0]+" (free)",packs[id][1]]);
+     for(const id of ids)out.push([packs[id][0]+" · Free Skool membership required",packs[id][1]]);
    }else{
      for(const k of keys)out.push(["Read · "+k,docs.skills[k]]);
-     for(const id of ids)out.push(["Get the "+packs[id][0]+" (free)",packs[id][1]]);
+     for(const id of ids)out.push([packs[id][0]+" · Free Skool membership required",packs[id][1]]);
    }
    return out.filter(row=>safe.has(row[1]));
  }
  function html(m){
    const list=links(m);
    if(!list.length)return "";
-   const description=m.playbook?"Premium and VIP members can download the library from Resources and search Index.html for this playbook. The guide and supporting skill packs are free.":"Read the guides publicly. Members can open the pack lesson and download the ZIP from Resources.";
-   return '<div class="skool-box"><strong>Try this with ThirdBrain BOB</strong><p>'+description+'</p>'+
+   const description=m.playbook?"Premium and VIP members can download the library from Resources and search Index.html for this playbook. The guide and supporting skill packs are free.":"Read the guides without signing in. Join Skool for free or sign in to download the ZIP from the lesson resources.";
+   const sample=m.skills?.includes("proposal-writer") ?
+     '<section class="skool-box"><strong>From call notes to a proposal · Fictional example</strong>'+
+     '<p><b>Discovery notes</b> “Quotes take five days. We want two. Start with one team. No CRM changes. Could we launch in May?”</p>'+
+     '<p><b>Reviewed excerpt</b> We will pilot one quote template and a review checklist with your sales team. We will measure turnaround on the next three quotes against a two-day target. CRM changes are outside the pilot.</p>'+
+     '<p><b>Before sending</b> Confirm the fee and start date. May was a question, not a commitment.</p></section>' : "";
+   return sample+'<div class="skool-box"><strong>Try this with ThirdBrain BOB</strong><p>'+description+'</p>'+
     list.map(([name,url])=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+name+' ↗</a>').join("")+'</div>';
  }
  function rows(m){return links(m).map(([name,url])=>["",name,url]);}
@@ -1351,7 +1356,7 @@ function makePDF(rows){
      line("Read the guide, then open the Skool lesson and download the ZIP from Resources.",51,y+44,10,false,chocolate);
      line("Use a fictional example first. Check the result and record what still needs your review.",51,y+59,10,false,chocolate);
    }
-   line("CLICK A BUTTON TO OPEN THE GUIDE OR SKOOL LESSON",42,top+9,9,true,teal);
+   line("OPEN A GUIDE OR SIGN IN TO SKOOL FOR DOWNLOADS",42,top+9,9,true,teal);
    links.forEach(([_,title,url],i)=>{
      const x=41+260*(i%2),t=top+18+31*Math.floor(i/2);
      rect(x,t,253,26,teal);
@@ -3689,9 +3694,23 @@ function start(){
  const model=()=>models[id],item=()=>expanded(id)[choice];
  function reset(){rate=75;choice=-1;notes="";runs=minutes=saved=0;}
  function step(){return !id?1:!area?2:choice<0?3:4;}
+ let lastTransfer=null;
+ function transferEstimate(){
+   if(step()!==4 || !runs || !minutes)return;
+   const values={"in-industry":model().name,"in-task":item().task,"in-runs":runs,
+     "in-current-min":minutes,"in-saved-min":saved,"in-rate":rate};
+   const current=Object.keys(values).map(k=>$(k).value);
+   if(lastTransfer && JSON.stringify(current)!==lastTransfer){
+     if(!confirm("Replace the edited business, task and estimate with your guided choices? Cancel keeps the detailed form as it is."))return;
+   }
+   for(const [key,value] of Object.entries(values))$(key).value=value;
+   lastTransfer=JSON.stringify(Object.keys(values).map(k=>$(k).value));
+   $("in-task").dispatchEvent(new Event("input",{bubbles:true}));
+ }
  function toggle(on){
    document.body.classList.toggle("using-guide",on);
    root.hidden=!on;
+   if(!on)transferEstimate();
    $("mode-switch").textContent=on?"Use the detailed form":"Back to guided audit";
    if(on) render();
    window.scrollTo(0,0);

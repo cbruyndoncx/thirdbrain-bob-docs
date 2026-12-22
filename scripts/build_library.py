@@ -113,6 +113,11 @@ def main():
 
     # ---- skill pages
     for name, fm in skills.items():
+        if name == "proposal-writer":
+            fm = dict(fm, requires="Discovery notes and an approved scope. Use a Word template for branded output. Diagram rendering requires mmdc.",
+                      inputs=["Discovery notes or a transcript", "Approved services, exclusions and pricing terms",
+                              "Optional client context and proposal template"],
+                      outputs=["Proposal draft for review", "Open questions on scope, timing and fees"])
         out = [front(name, fm.get("summary") or fm.get("desc")), f"# {name}\n\n"]
         if fm.get("summary") or fm.get("desc"):
             out.append(f"{fm.get('summary') or fm.get('desc')}\n\n")
@@ -139,6 +144,12 @@ def main():
 
     # ---- workflow pages
     for slug, (fm, body) in workflows.items():
+        if slug == "proposal-writer":
+            fm = dict(fm, title="From discovery notes to a proposal draft",
+                      subtitle="Turn a client conversation into a draft your team can review.",
+                      outcome="A Word draft for human review of scope, fees and commitments.",
+                      timeSavings="Estimate drafting and review separately using your own timings.",
+                      benefits=["Compare the draft with the original notes", "Check pricing and terms before sending"])
         title = fm.get("title") or title_of(slug)
         out = [front(title, fm.get("outcome")), f"# {title}\n\n"]
         if fm.get("subtitle"):
