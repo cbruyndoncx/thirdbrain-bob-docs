@@ -3,10 +3,8 @@
 (function () {
   const root = document.getElementById("bob-proof-gallery");
   const DATA = window.BOB_PROOF_DATA;
-  if (!root || !DATA) return;
+  if (!root) return;
 
-  const SKOOL_URL = "https://www.skool.com/thirdbrain-tech-3102";
-  const state = { search: "", area: "", journey: "", level: "" };
   const esc = (s) =>
     String(s || "").replace(/[&<>"']/g, (c) => ({
       "&": "&amp;",
@@ -16,6 +14,31 @@
       "'": "&#39;",
     }[c]));
 
+  // Fail closed if release snapshot is missing, live-vault, or lacks tag/commit provenance
+  const validSnapshot =
+    DATA &&
+    typeof DATA === "object" &&
+    typeof DATA.release_tag === "string" &&
+    /^thirdbrain-full-v/.test(DATA.release_tag) &&
+    typeof DATA.source_commit === "string" &&
+    /^[0-9a-f]{40}$/i.test(DATA.source_commit) &&
+    Array.isArray(DATA.playbooks) &&
+    DATA.playbooks.length > 0 &&
+    DATA.summary &&
+    DATA.summary.active_playbooks === DATA.playbooks.length;
+
+  if (!validSnapshot) {
+    root.innerHTML = `<div class="bob-pg__boundary" role="alert">
+      <strong>Release snapshot unavailable (fail-closed):</strong> The Proof Gallery requires a verified
+      <code>thirdbrain-full-v*</code> release tag and source commit via <code>window.BOB_PROOF_DATA</code>.
+      Live-vault fallback is disabled.
+    </div>`;
+    return;
+  }
+
+  const SKOOL_URL = "https://www.skool.com/thirdbrain-tech-3102";
+  const state = { search: "", area: "", journey: "", level: "" };
+
   function badgeClass(lvl) {
     if (lvl === "L4") return "bob-pg__badge bob-pg__badge--l4";
     if (lvl === "L3/L4") return "bob-pg__badge bob-pg__badge--l34";
@@ -23,9 +46,10 @@
   }
 
   const s = DATA.summary;
-  const relTag = DATA.release_tag && DATA.release_tag !== "live-vault" ? DATA.release_tag : "";
-  const relShort = relTag ? relTag.replace(/^thirdbrain-full-/, "") : "";
-  const relKicker = relTag ? `Release ${esc(relTag)} · ` : "";
+  const relTag = DATA.release_tag;
+  const relShort = relTag.replace(/^thirdbrain-full-/, "");
+  const commitShort = DATA.source_commit.slice(0, 12);
+  const relKicker = `Release ${esc(relTag)} (${esc(commitShort)}) · `;
   root.innerHTML = `
     <div class="bob-pg__kpis">
       <div class="bob-pg__kpi">
