@@ -2356,6 +2356,30 @@ document.addEventListener("input",()=>document.getElementById("pdf-options")?.re
       limit:profile?.limit || "General task guidance. Industry-specific requirements need separate review."};
   }
 
+  // Only an explicit guided transfer carries a selection. Free text still uses routeTask.
+  let selection = null;
+  function forgetSelection(){ selection = null; }
+  function selectGuided(industry,task,result){
+    USER_RESOLUTION = null;
+    selection = {industry,task,result};
+  }
+  function transferredMatch(f,data,index){
+    if (!selection) return null;
+    if (selection.industry !== f.industry || selection.task !== f.task ||
+        !isAllowedDataset(data).ok || !validIndex(data,index)) {
+      forgetSelection();
+      return null;
+    }
+    const m=selection.result;
+    const profile=industryFor(f);
+    const base={matched:true,status:"matched",label:m.label,evidenceTokens:[],score:0,
+      reason:"Selected in the guided audit.",industry:profile && profile.name+" — "+profile.limit};
+    if(m.playbook && data.playbooks.includes(m.playbook))
+      return {...base,playbook:m.playbook,kind:m.label==="End-to-end workflow"?"journey":"playbook"};
+    if(!m.skills?.length || !m.skills.every(id=>index.skills.some(row=>row[0]===id))) return null;
+    return {...base,kind:m.skills.length>1?"combination":"skill",skills:m.skills,playbook:null,
+      title:m.name,input:m.input,result:m.result,check:m.review,reason:m.evidence||base.reason};
+  }
   function matchRecommendation(a,data,options,index) {
     const profile = industryFor(a);
     const match = routeTask(a,data,options,index,profile);
@@ -2824,7 +2848,8 @@ document.addEventListener("input",()=>document.getElementById("pdf-options")?.re
         $("step-recommendation").scrollIntoView({behavior:"smooth"});
       }));
     }
-    const match = matchRecommendation(f, ACTIVE_DATA, matchOpts, window.BOB_SKILL_INDEX);
+    const match = transferredMatch(f, ACTIVE_DATA, window.BOB_SKILL_INDEX) ||
+      matchRecommendation(f, ACTIVE_DATA, matchOpts, window.BOB_SKILL_INDEX);
     const econ = computeEconomics(f.runs, f.currentMin, f.savedMin, f.hourlyRate, f.realisationPct);
     const working = econ.scenarios[1];
     LAST_EVAL = { form: f, match, econ, working };
@@ -3285,6 +3310,7 @@ document.addEventListener("input",()=>document.getElementById("pdf-options")?.re
   }
 
   function loadPreset(key) {
+    forgetSelection();
     const p = PRESETS[key];
     if (!p) return;
     USER_RESOLUTION = null;
@@ -3306,6 +3332,7 @@ document.addEventListener("input",()=>document.getElementById("pdf-options")?.re
   }
 
   function clearAll() {
+    forgetSelection();
     USER_RESOLUTION = null;
     ["in-industry", "in-company", "in-q1", "in-q2", "in-q3", "in-q4", "in-q5", "in-task"].forEach((id) => {
       $(id).value = "";
@@ -3521,7 +3548,7 @@ document.addEventListener("input",()=>document.getElementById("pdf-options")?.re
     hasOutOfScopeFocus,
     extractBuyerApprovalGates,
     matchPlaybook,
-    matchRecommendation,
+    matchRecommendation, selectGuided,
     splitMixedTaskClauses,
     detectMixedTasks,
     detectAmbiguousProposal,
@@ -3708,6 +3735,7 @@ function start(){
    }
    for(const [key,value] of Object.entries(values))$(key).value=value;
    lastTransfer=JSON.stringify(Object.keys(values).map(k=>$(k).value));
+   api.selectGuided(model().name,item().task,guided(id,choice));
    $("in-task").dispatchEvent(new Event("input",{bubbles:true}));
  }
  function toggle(on){
